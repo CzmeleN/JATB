@@ -57,7 +57,7 @@ class OutputHandler0(IOutputHandler):
     @staticmethod
     def __scale_steer_left(val: float) -> int:
         val = OutputHandler0.__clamp(val)
-        return OutputHandler0.__scale_val_0_1_to(val, MAX_LEFT_VALUE, 0)
+        return OutputHandler0.__scale_val_0_1_to(val, 0, MAX_LEFT_VALUE)
     
     @staticmethod
     def __scale_steer_right(val: float) -> int:
