@@ -19,9 +19,12 @@ class OutputHandler0(IOutputHandler):
     def get_output_size(self) -> int:
         return 6
      
-    def send_output_to_the_game(self, output: list[float], comm_manager: CommManager) -> None:
-        value_idx_to_send = output.index(max(output))
-        
+    def select_action(self, output: list[float]) -> int:
+        return output.index(max(output))
+
+    def send_output_to_the_game(self, output: list[float], comm_manager: CommManager) -> int:
+        value_idx_to_send = self.select_action(output)
+
         match value_idx_to_send:
             case 0:
                 self.__send_gas(comm_manager)
@@ -41,6 +44,8 @@ class OutputHandler0(IOutputHandler):
             case 5:
                 comm_manager.send_gas(0)
                 comm_manager.send_steer(0)
+
+        return value_idx_to_send
             
     @staticmethod
     def __clamp(val: float) -> float: 

@@ -16,11 +16,11 @@ dependencies = [
     "scipy (>=1.18.1,<2.0.0)",
     "pandas (>=3.1.1,<4.0.0)",
     "torch (==2.14.0)",
-    # Pins required by torch 2.14.0+cu132 (via cuda-toolkit[cublas,nvrtc]==13.2.1). Poetry
-    # loses them because they sit behind an "extra" marker, and then installs newer
-    # versions for nvidia-cudnn-cu13. Update these together with torch.
+    # Workaround for python-poetry/poetry#11262 (Poetry 2.5.x locks two versions of these and
+    # installs both).
     "nvidia-cublas (==13.4.0.1) ; sys_platform == 'linux' and platform_machine == 'x86_64'",
     "nvidia-cuda-nvrtc (==13.2.78) ; sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "wandb (>=0.31.2,<0.32.0)",
 ]
 
 [project.scripts]

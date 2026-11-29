@@ -60,8 +60,15 @@ class Scheduler(IScheduler):
         return list(self._executor.map(self._run_on_free_instance, policies))
 
     def collect_steps(self, policy: IPolicy, num_steps: int) -> list[Transition]:
-        # TODO fill after/while implementing DQN
-        raise NotImplementedError("DQN not implemented")
+        self._launch()
+
+        # TODO: optimize this temporary approach
+        transitions: list[Transition] = []
+        while len(transitions) < num_steps:
+            for episode in self._executor.map(self._collect_on_free_instance, [policy] * len(self._games)):
+                transitions.extend(episode)
+
+        return transitions
 
     def get_input_size(self) -> int:
         return self._input_handler.get_input_size()
@@ -108,3 +115,31 @@ class Scheduler(IScheduler):
         reached_finish = game.prev_game_state.get_is_finished()
 
         return GameResult(total_reward, steps, reached_finish)
+
+    def _collect_on_free_instance(self, policy: IPolicy) -> list[Transition]:
+        game = self._free_instances.get()
+
+        try:
+            return self._collect_episode(game, policy)
+        finally:
+            self._free_instances.put(game)
+
+    @staticmethod
+    def _collect_episode(game: Game, policy: IPolicy) -> list[Transition]:
+        game.reset()
+        transitions: list[Transition] = []
+        state = game.get_observations()
+
+        while not game.is_finished:
+            step = game.make_step(policy.predict(state))
+            reached_finish = game.prev_game_state.get_is_finished()
+
+            transitions.append(Transition(state=state,
+                                          action=step.action,
+                                          reward=step.reward,
+                                          next_state=step.step_observation,
+                                          finished=reached_finish,
+                                          done=step.is_finished))
+            state = step.step_observation
+
+        return transitions

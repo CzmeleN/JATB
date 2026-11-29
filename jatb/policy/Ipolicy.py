@@ -4,8 +4,5 @@ class IPolicy(ABC):
     @abstractmethod
     def __init__(self, output_size: int) -> None: ... 
     
-    @abstractmethod 
+    @abstractmethod
     def predict(self, observations: list[float]) -> list[float]: ...
-    
-    def select_action(self, output: list[float]) -> int:
-        return output.index(max(output))

@@ -23,18 +23,19 @@ class DQNAgent:
         self.policy = DQNGreedyPolicy(n_actions, self.net, device=self.device)
         self.optimizer = optim.AdamW(self.net.parameters(), lr=lr, amsgrad=True)
 
-    def update(self, batch: list[Transition]) -> None:
+    def update(self, batch: list[Transition]) -> dict[str, float]:
         states = torch.tensor([t.state for t in batch], dtype=torch.float32, device=self.device)
         actions = torch.tensor([t.action for t in batch], dtype=torch.long, device=self.device).unsqueeze(1)
         rewards = torch.tensor([t.reward for t in batch], dtype=torch.float32, device=self.device)
         next_states = torch.tensor([t.next_state for t in batch], dtype=torch.float32, device=self.device)
-        dones = torch.tensor([t.done for t in batch], dtype=torch.float32, device=self.device)
+        # only reaching the finish line ends the future; a race time limit cut is not a real end
+        finished = torch.tensor([t.finished for t in batch], dtype=torch.float32, device=self.device)
 
         q_values = self.net(states).gather(1, actions)
 
         with torch.no_grad():
             next_q_values = self.net(next_states).max(1).values
-        expected_q_values = rewards + self.gamma * next_q_values * (1.0 - dones)
+        expected_q_values = rewards + self.gamma * next_q_values * (1.0 - finished)
 
         loss = nn.SmoothL1Loss()(q_values, expected_q_values.unsqueeze(1))
 
@@ -42,3 +43,9 @@ class DQNAgent:
         loss.backward()
         torch.nn.utils.clip_grad_value_(self.net.parameters(), 100)
         self.optimizer.step()
+
+        return {
+            "loss": loss.item(),
+            "q_mean": q_values.mean().item(),
+            "q_max": q_values.max().item(),
+        }

@@ -18,6 +18,7 @@ class StepResult:
     step_observation: list[float]
     reward: float
     is_finished: bool
+    action: int  # index of the action the output handler played
 
 class Game:
     def __init__(self,
@@ -58,19 +59,27 @@ class Game:
         self.is_finished = False
 
     def make_step(self, policy_output: list[float]) -> StepResult:
-        self.io.send_output_to_the_game(policy_output)
+        action = self.io.send_output_to_the_game(policy_output)
 
         new_state: GameState = self.io.get_game_state(SIMULATION_ONE_STEP_TIME_MS)
         self.current_race_time_ms = self.io.get_race_time()
         last_step_observation: list[float] = self.io.get_input(new_state)
         reward = self.reward_function.compute(self.prev_game_state, new_state)
-        self.is_finished = new_state.get_is_finished() or self.current_race_time_ms > self.max_race_time_ms
-        print(f"finished: {self.is_finished}, curr: {self.current_race_time_ms} / {self.max_race_time_ms}")
+        reached_finish = new_state.get_is_finished()
+        time_limit_exceeded = self.current_race_time_ms > self.max_race_time_ms
+        self.is_finished = reached_finish or time_limit_exceeded
+
+        if reached_finish:
+            print(f"finished: reached the finish line at {self.current_race_time_ms} ms")
+        elif time_limit_exceeded:
+            print(f"done: race time limit exceeded, {self.current_race_time_ms} / {self.max_race_time_ms} ms")
+        else:
+            print(f"curr: {self.current_race_time_ms} / {self.max_race_time_ms}")
 
         self.prev_game_state = new_state 
         self.current_race_time_ms += SIMULATION_ONE_STEP_TIME_MS
 
-        return StepResult(last_step_observation, reward, self.is_finished)
+        return StepResult(last_step_observation, reward, self.is_finished, action)
 
     def __launch_trackmania(self) -> None:
         if self._tm_process is not None:

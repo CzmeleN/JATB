@@ -35,8 +35,8 @@ class Io:
         self._comm_manager.send_restart()
         self._comm_manager.wait_for_frame(lambda f: f.race_time <= 0)
 
-    def send_output_to_the_game(self, policy_output: list[float]) -> None:
-        self._output_handler.send_output_to_the_game(policy_output, self._comm_manager)
+    def send_output_to_the_game(self, policy_output: list[float]) -> int:
+        return self._output_handler.send_output_to_the_game(policy_output, self._comm_manager)
 
     def get_input(self, game_state: GameState) -> list[float]:
         return self._input_handler.get_input(game_state)

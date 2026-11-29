@@ -28,11 +28,22 @@ class DQNGreedyPolicy(IPolicy):
         return self.eps_end + (self.eps_start - self.eps_end) * math.exp(-1.0 * self.steps_done / self.eps_decay)
 
     def predict(self, observations: list[float]) -> list[float]:
+        """Returns one-hot vector with 1 for action with highest Q, 0 otherwise.
+        This is a temporary solution for the following case:
+
+        output_handler takes argmax over output (previously Q-values), but Q-values do not
+        represent how strongly left should the car go, they represent future rewards.
+        """
+
         eps = self.epsilon()
         self.steps_done += 1
         if random.random() < eps:
-            return [random.random() for _ in range(self.output_size)]
+            action = random.randrange(self.output_size)
+        else:
+            with torch.no_grad():
+                input = torch.tensor(observations, dtype=torch.float32, device=self.device).unsqueeze(0)
+                action = int(self.net(input).argmax(dim=1).item())
 
-        with torch.no_grad():
-            input = torch.tensor(observations, dtype=torch.float32, device=self.device).unsqueeze(0)
-            return self.net(input).squeeze(0).tolist()
+        output = [0.0] * self.output_size
+        output[action] = 1.0
+        return output
