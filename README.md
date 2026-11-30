@@ -22,13 +22,13 @@ Just Another Trackmania Bot - a project for Game Botting UWr Class
 
 ## Repo Setup
 
-The project uses Poetry 2.x (2.1 or newer) and requires **Python 3.11 or 3.12**.
+The project uses Poetry 2.x (2.1 or newer) and requires **Python 3.12 or 3.13**.
 The virtual environment is created in `./.venv` (see `poetry.toml`) and is not committed.
 
-### Option A: you already have Python 3.11/3.12
+### Option A: you already have Python 3.12/3.13
 
 ```
-poetry env use 3.12        # or 3.11, or a full path to the interpreter, e.g. ~/miniconda3/envs/ml/bin/python
+poetry env use 3.12        # or 3.13, or a full path to the interpreter, e.g. ~/miniconda3/envs/ml/bin/python
 poetry install
 ```
 

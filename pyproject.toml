@@ -8,11 +8,13 @@ authors = [
     {name = "Stanisław Burdzicki"}
 ]
 readme = "README.md"
-requires-python = ">=3.11,<3.13"
+requires-python = ">=3.12,<3.13"
 dependencies = [
     "numpy (<2.5)",
     "matplotlib (>=3.11.2,<4.0.0)",
-    "tqdm (>=4.70.1,<5.0.0)"
+    "tqdm (>=4.70.1,<5.0.0)",
+    "scipy (>=1.18.1,<2.0.0)",
+    "pandas (>=3.1.1,<4.0.0)"
 ]
 
 [project.scripts]

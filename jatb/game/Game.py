@@ -1,10 +1,12 @@
 from dataclasses import dataclass
 from jatb.game.reward_function.IReward_function import IRewardFunction
-from jatb.trackmania_interface.game_state import GameState
+from jatb.trackmania_interface import MapDataProvider
+from jatb.trackmania_interface import GameState
 from jatb.io import IOutputHandler, IInputHandler, Io
 from pathlib import Path
 import os, signal
 import subprocess
+
 
 # TODO read from the settings or stay with the lowest possible?
 VIRTUAL_DESKTOP_SIZE: str = "640x480"
@@ -23,9 +25,10 @@ class Game:
                  input_handler: IInputHandler,
                  output_handler: IOutputHandler,
                  map_name: str,
+                 map_data_provider: MapDataProvider,
                  max_race_time_ms: int = 10_000,
                  port: int = 8450,
-                 addr: str = "127.0.0.1", 
+                 addr: str = "127.0.0.1",
                  print_cd: int = 50,
                  autologin: int | str = 1,
                  show_dxvk_hud: bool = False,
@@ -37,7 +40,8 @@ class Game:
         self.current_race_time_ms: int = 0
         self.prev_game_state: GameState = GameState()
         self.is_finished: bool = False
-        self.io = Io(input_handler, output_handler, port, addr, print_cd, map_name, start_cmds)
+        self.io = Io(input_handler, output_handler, port, addr, print_cd, map_name,
+                     map_data_provider, start_cmds)
         self.autologin = autologin
         self.show_dxvk_hud = show_dxvk_hud
         self._tm_process = None

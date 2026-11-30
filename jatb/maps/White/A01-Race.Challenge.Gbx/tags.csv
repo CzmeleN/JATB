@@ -1,0 +1,9 @@
+race_time,tag
+2610,left_turn_start
+4410,left_turn_end
+6110,right_turn_start
+7410,right_turn_end
+12410,right_turn_start
+14410,right_turn_end
+16220,right_turn_start
+17720,right_turn_end

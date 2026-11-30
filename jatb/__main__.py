@@ -1,6 +1,6 @@
-from jatb.game.reward_function import IRewardFunction, DummyRewardFunction
-from jatb.io.input_handler import IInputHandler, InputHandler0
+from jatb.game.reward_function import IRewardFunction, ProgressRewardFunction
 from jatb.io.output_handler import IOutputHandler, OutputHandler0
+from jatb.io.input_handler import IInputHandler, InputHandler0
 from jatb.policy import IPolicy, RandomPolicy
 from jatb.scheduler import Scheduler
 
@@ -12,7 +12,7 @@ GAME_SETTINGS = (
 )
 
 def main() -> None:
-    reward_function: IRewardFunction = DummyRewardFunction()
+    reward_function: IRewardFunction = ProgressRewardFunction()
     input_handler: IInputHandler = InputHandler0()
     output_handler: IOutputHandler = OutputHandler0()
     policy: IPolicy = RandomPolicy(output_handler.get_output_size())

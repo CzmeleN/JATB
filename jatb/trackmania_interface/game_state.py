@@ -1,8 +1,9 @@
-import math 
+import math
 
 class GameState:
     """
         class to represetn all relevant game state informations.
+        * position - x, y, z: float
         * velocity - x, y, z: [?, ?]
         * current_local_speed - x, y, z: [?, ?]
         * orientation_forward - x, y, z: [-1, 1] #TODO chyba to -1, 1
@@ -19,9 +20,11 @@ class GameState:
         * next corner direction: [?, ?]
         * next next corner direction: [?, ?]
         * is_finished - bool 
+        * progress: [0, 1]
     """
     
     def __init__(self):
+        self.__position: tuple[float, float, float] = (0.0, 0.0, 0.0)
         self.__velocity: tuple[float, float, float] = (0.0, 0.0, 0.0)
         self.__current_local_speed: tuple[float, float, float] = (0.0, 0.0, 0.0)
         self.__rotation: tuple[float, float, float] = (0.0, 0.0, 0.0)
@@ -39,6 +42,7 @@ class GameState:
         self.__next_corner_direction: float = 0.0
         self.__next_next_corner_direction: float = 0.0
         self.__is_finished: bool = False
+        self.__progress: float = 0.0
 
     @staticmethod
     def _validate_vector3(value: tuple[float, float, float]) -> None:
@@ -51,7 +55,15 @@ class GameState:
 
     def get_is_finished(self) -> bool:
         return self.__is_finished
-    
+
+    # position
+    def set_position(self, value: tuple[float, float, float]) -> None:
+        self._validate_vector3(value)
+        self.__position = value
+
+    def get_position(self) -> tuple[float, float, float]:
+        return self.__position
+
     # velocity 
     @staticmethod  
     def __normalize_velocity(value: tuple[float, float, float]) -> tuple[float, float, float]:
@@ -256,3 +268,15 @@ class GameState:
 
     def get_next_next_corner_direction(self) -> float:
         return self.__next_next_corner_direction
+
+    # progress
+    @staticmethod
+    def __normalize_progress(value: float) -> float:
+        return 0.0 if value < 0.0 else \
+               1.0 if value > 1.0 else value
+
+    def set_progress(self, value: float) -> None:
+        self.__progress = self.__normalize_progress(value)
+
+    def get_progress(self) -> float:
+        return self.__progress
