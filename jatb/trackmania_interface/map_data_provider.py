@@ -14,21 +14,16 @@ X_COLNAME = "pos_x"
 Z_COLNAME = "pos_z"
 EPSILON = 1e-6
 
-# TODO maybe get the following arguments from top-level classes
-MAPS_DIR = Path("maps")
-CENTERLINE_FILENAME = "centerline.csv"
-TAGS_FILENAME = "tags.csv"
-
 FloatArr = npt.NDArray[np.float64]
 IntArr = npt.NDArray[np.int64]
 
 
 class MapDataProvider():
-    def __init__(self, map_name: str):
+    def __init__(self, map_name: str, maps_dir: str, centerline_filename: str, tags_filename: str):
         self.map_name = map_name
-        map_dir = MAPS_DIR / map_name
+        map_dir = Path(maps_dir) / map_name
 
-        df = pd.read_csv(map_dir / CENTERLINE_FILENAME,
+        df = pd.read_csv(map_dir / centerline_filename,
                          usecols=[RACE_TIME_COLNAME, X_COLNAME, Z_COLNAME])
         self.points: FloatArr = df[[X_COLNAME, Z_COLNAME]].to_numpy(np.float64)
         self.rts: IntArr = df[RACE_TIME_COLNAME].to_numpy(np.int64)
@@ -36,7 +31,7 @@ class MapDataProvider():
         self.covered: FloatArr = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(self.points, axis=0), axis=1))]
         self.length: float = max(float(self.covered[-1]), EPSILON)
 
-        tags = pd.read_csv(map_dir / TAGS_FILENAME).sort_values(RACE_TIME_COLNAME)
+        tags = pd.read_csv(map_dir / tags_filename).sort_values(RACE_TIME_COLNAME)
         self.tag_rt: IntArr = tags[RACE_TIME_COLNAME].to_numpy(np.int64)
         self.tag_name: list[str] = tags[TAG_COLNAME].tolist()
 
@@ -71,7 +66,7 @@ class MapDataProvider():
 
         return closer, float(self.covered[i]) / self.length, int(self.rts[i])
 
-    def next_tag(self, race_time: int) -> TagInfo | None:
+    def try_get_next_tag(self, race_time: int) -> TagInfo | None:
         i = int(np.searchsorted(self.tag_rt, race_time, side="right"))
         if i == len(self.tag_rt):
             return None
@@ -83,13 +78,14 @@ class MapDataProvider():
 
         return TagInfo(rt, name, side, self._dist_between(race_time, rt))
 
-    def next_next_tag(self, race_time: int) -> TagInfo | None:
-        first = self.next_tag(race_time)
+    def try_get_next_next_tag(self, race_time: int) -> TagInfo | None:
+        first = self.try_get_next_tag(race_time)
         if first is None:
             return None
 
-        second = self.next_tag(first.race_time)
+        second = self.try_get_next_tag(first.race_time)
         if second is None:
             return None
 
-        return TagInfo(second.race_time, second.tag, second.side, first.distance + second.distance)
+        # distance from the last tag as expected by GameState
+        return TagInfo(second.race_time, second.tag, second.side, second.distance)
