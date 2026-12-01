@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from jatb.policy import IPolicy
 from jatb.game import Game
 from jatb.game.reward_function import IRewardFunction
+from jatb.trackmania_interface import MapDataProvider
 from jatb.io import IInputHandler, IOutputHandler
 from .Ischeduler import IScheduler
 from .results import GameResult, Transition
@@ -20,6 +21,9 @@ class Scheduler(IScheduler):
                  input_handler: IInputHandler,
                  output_handler: IOutputHandler,
                  map_name: str,
+                 maps_dir: str,
+                 centerline_filename: str,
+                 tags_filename: str,
                  num_instances: int = 1,
                  base_port: int = 8450,
                  max_race_time_ms: int = 10_000,
@@ -30,11 +34,15 @@ class Scheduler(IScheduler):
         self._input_handler = input_handler
         self._output_handler = output_handler
 
+        self._map_data_provider = MapDataProvider(map_name, maps_dir, centerline_filename,
+                                                  tags_filename)
+
         self._games: list[Game] = [
             Game(reward_function,
                  input_handler,
                  output_handler,
                  map_name,
+                 self._map_data_provider,
                  max_race_time_ms=max_race_time_ms,
                  port=base_port + i,
                  start_cmds=list(start_cmds))

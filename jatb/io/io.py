@@ -1,6 +1,6 @@
 from . import IInputHandler, IOutputHandler
 from jatb.trackmania_interface import CommManager, GameState, MapDataProvider, RecvFrame
-from jatb.utils import vec3_to_tuple
+from jatb.utils import vec3_to_tuple, Side
 from time import sleep
 
 class Io:
@@ -11,12 +11,13 @@ class Io:
                  addr: str, 
                  print_cd: int, 
                  map_name: str,
+                 map_data_provider: MapDataProvider,
                  start_cmds: list[str]) -> None:
 
         self._input_handler = input_handler
         self._output_handler = output_handler
         self._comm_manager = CommManager(port, addr, print_cd)
-        self._map_data_provider = MapDataProvider(map_name)
+        self._map_data_provider = map_data_provider
         self.map_name = map_name
         self.start_cmds = start_cmds
 
@@ -57,6 +58,7 @@ class Io:
     def __update_inplace_game_state_based_on_input_handler(self, game_state: GameState) -> None:
         frame: RecvFrame = self._comm_manager.get_latest_frame()
 
+        game_state.set_position(vec3_to_tuple(frame.position))
         game_state.set_velocity(vec3_to_tuple(frame.velocity))
         game_state.set_current_local_speed(vec3_to_tuple(frame.current_local_speed))
         game_state.set_orientation_up(vec3_to_tuple(frame.rotation[1]))
@@ -67,9 +69,27 @@ class Io:
         game_state.set_is_finished(bool(frame.race_finished))
         print(f"id: {frame.frame_id}, time: {frame.race_time}, finished: {frame.race_finished}")
 
-    def __update_inplace_game_state_based_on_map_data_provider(self, game_state: GameState) -> None: 
-        # for now we don't use any data from map_data_provider
-        pass
+    def __update_inplace_game_state_based_on_map_data_provider(self, game_state: GameState) -> None:
+        x, y, z = game_state.get_position()
+        dist, progress, race_time = self._map_data_provider.query(x, z)
+        game_state.set_centerline_lateral_distance(dist)
+        game_state.set_progress(progress)
+
+        next_tag = self._map_data_provider.try_get_next_tag(race_time)
+        if next_tag is None:
+            # TODO add arbitrary distance and direction to 'trick' the bot - probably last straight
+            return
+        game_state.set_next_corner_direction(1.0 if next_tag.side == Side.LEFT else \
+                                             -1.0 if next_tag.side == Side.RIGHT else 0.0)
+        game_state.set_distance_to_next_corner(next_tag.distance)
+
+        next_next_tag = self._map_data_provider.try_get_next_tag(next_tag.race_time)
+        if next_next_tag is None:
+            # TODO as above
+            return
+        game_state.set_next_next_corner_direction(1.0 if next_next_tag.side == Side.LEFT else \
+                                                  -1.0 if next_next_tag.side == Side.RIGHT else 0.0)
+        game_state.set_distance_between_next_corners(next_next_tag.distance)
 
     def get_game_state(self, delta_time: int) -> GameState:
         target = self._race_time + delta_time

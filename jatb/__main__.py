@@ -1,6 +1,6 @@
-from jatb.game.reward_function import IRewardFunction, DummyRewardFunction
-from jatb.io.input_handler import IInputHandler, InputHandler0
+from jatb.game.reward_function import IRewardFunction, ProgressRewardFunction
 from jatb.io.output_handler import IOutputHandler, OutputHandler0
+from jatb.io.input_handler import IInputHandler, InputHandler0
 from jatb.policy import IPolicy, RandomPolicy
 from jatb.scheduler import Scheduler
 
@@ -11,21 +11,26 @@ GAME_SETTINGS = (
     "set autorewind false",
 )
 
+NUM_INSTANCES = 4
+
 def main() -> None:
-    reward_function: IRewardFunction = DummyRewardFunction()
+    reward_function: IRewardFunction = ProgressRewardFunction()
     input_handler: IInputHandler = InputHandler0()
     output_handler: IOutputHandler = OutputHandler0()
     policy: IPolicy = RandomPolicy(output_handler.get_output_size())
 
     scheduler: Scheduler = Scheduler(reward_function,
-                      input_handler,
-                      output_handler,
-                      "White/A01-Race.Challenge.Gbx",
-                      num_instances=4,
-                      start_cmds=GAME_SETTINGS)
+                                     input_handler,
+                                     output_handler,
+                                     "White/A01-Race.Challenge.Gbx",
+                                     "maps",
+                                     "centerline.csv",
+                                     "tags.csv",
+                                     NUM_INSTANCES,
+                                     start_cmds=GAME_SETTINGS)
 
     for epoch in range(10):
-        results = scheduler.run_games([policy for _ in range(4)])
+        results = scheduler.run_games([policy for _ in range(NUM_INSTANCES)])
         print(epoch, [r.total_reward for r in results])
 
     scheduler.close_games()
