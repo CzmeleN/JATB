@@ -13,13 +13,14 @@ TAG_COLNAME = "tag"
 X_COLNAME = "pos_x"
 Z_COLNAME = "pos_z"
 EPSILON = 1e-6
+MAPS_DIR = Path(__file__).parents[1] / "maps"
 
 FloatArr = npt.NDArray[np.float64]
 IntArr = npt.NDArray[np.int64]
 
 
 class MapDataProvider():
-    def __init__(self, map_name: str, maps_dir: str, centerline_filename: str, tags_filename: str):
+    def __init__(self, map_name: str, maps_dir: str | Path, centerline_filename: str, tags_filename: str):
         self.map_name = map_name
         map_dir = Path(maps_dir) / map_name
 

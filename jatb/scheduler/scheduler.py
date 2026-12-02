@@ -1,3 +1,4 @@
+from pathlib import Path
 from queue import Queue
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -6,6 +7,7 @@ from jatb.policy import IPolicy
 from jatb.game import Game
 from jatb.game.reward_function import IRewardFunction
 from jatb.trackmania_interface import MapDataProvider
+from jatb.trackmania_interface.map_data_provider import MAPS_DIR
 from jatb.io import IInputHandler, IOutputHandler
 from .Ischeduler import IScheduler
 from .results import GameResult, Transition
@@ -21,9 +23,9 @@ class Scheduler(IScheduler):
                  input_handler: IInputHandler,
                  output_handler: IOutputHandler,
                  map_name: str,
-                 maps_dir: str,
-                 centerline_filename: str,
-                 tags_filename: str,
+                 maps_dir: str | Path = MAPS_DIR,
+                 centerline_filename: str = "centerline.csv",
+                 tags_filename: str = "tags.csv",
                  num_instances: int = 1,
                  base_port: int = 8450,
                  max_race_time_ms: int = 10_000,

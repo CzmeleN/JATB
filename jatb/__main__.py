@@ -23,10 +23,7 @@ def main() -> None:
                                      input_handler,
                                      output_handler,
                                      "White/A01-Race.Challenge.Gbx",
-                                     "maps",
-                                     "centerline.csv",
-                                     "tags.csv",
-                                     NUM_INSTANCES,
+                                     num_instances=NUM_INSTANCES,
                                      start_cmds=GAME_SETTINGS)
 
     for epoch in range(10):
