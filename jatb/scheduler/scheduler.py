@@ -29,6 +29,8 @@ class Scheduler(IScheduler):
                  num_instances: int = 1,
                  base_port: int = 8450,
                  max_race_time_ms: int = 10_000,
+                 progress_window_ms: int = 2000,
+                 min_window_progress: float = 0.002,
                  start_cmds: Sequence[str] = ()) -> None:
         if num_instances < 1:
             raise ValueError("num_instances must be >= 1")
@@ -46,6 +48,8 @@ class Scheduler(IScheduler):
                  map_name,
                  self._map_data_provider,
                  max_race_time_ms=max_race_time_ms,
+                 progress_window_ms=progress_window_ms,
+                 min_window_progress=min_window_progress,
                  port=base_port + i,
                  start_cmds=list(start_cmds))
             for i in range(num_instances)
