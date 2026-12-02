@@ -35,8 +35,8 @@ class Io:
         self._comm_manager.send_restart()
         self._comm_manager.wait_for_frame(lambda f: f.race_time <= 0)
 
-    def send_output_to_the_game(self, policy_output: list[float]) -> int:
-        return self._output_handler.send_output_to_the_game(policy_output, self._comm_manager)
+    def send_output_to_the_game(self, action: int) -> None:
+        self._output_handler.send_output_to_the_game(action, self._comm_manager)
 
     def get_input(self, game_state: GameState) -> list[float]:
         return self._input_handler.get_input(game_state)
@@ -67,7 +67,7 @@ class Io:
         game_state.set_gear(frame.gear)
         game_state.set_turning_rate(frame.turning_rate)
         game_state.set_is_finished(bool(frame.race_finished))
-        print(f"id: {frame.frame_id}, time: {frame.race_time}, finished: {frame.race_finished}")
+        # print(f"id: {frame.frame_id}, time: {frame.race_time}, finished: {frame.race_finished}")
 
     def __update_inplace_game_state_based_on_map_data_provider(self, game_state: GameState) -> None:
         x, y, z = game_state.get_position()

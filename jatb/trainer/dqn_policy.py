@@ -1,3 +1,4 @@
+import copy
 import math
 import random
 
@@ -14,6 +15,7 @@ class DQNGreedyPolicy(IPolicy):
         eps_start: float = 0.9,
         eps_end: float = 0.01,
         eps_decay: float = 2500,
+        eps_jitter: float = 0.0,
         device: torch.device | None = None
     ) -> None:
         self.output_size = output_size
@@ -22,28 +24,25 @@ class DQNGreedyPolicy(IPolicy):
         self.eps_start = eps_start
         self.eps_end = eps_end
         self.eps_decay = eps_decay
+        self.eps_jitter = eps_jitter
+        self.epsilon_scale = 1.0
         self.device = device
 
     def epsilon(self) -> float:
-        return self.eps_end + (self.eps_start - self.eps_end) * math.exp(-1.0 * self.steps_done / self.eps_decay)
+        scheduled = self.eps_end + (self.eps_start - self.eps_end) * math.exp(-1.0 * self.steps_done / self.eps_decay)
+        return min(1.0, scheduled * self.epsilon_scale)
+
+    def for_episode(self) -> "DQNGreedyPolicy":
+        episode_policy = copy.copy(self)
+        episode_policy.epsilon_scale = math.exp(random.uniform(-self.eps_jitter, self.eps_jitter))
+        return episode_policy
 
     def predict(self, observations: list[float]) -> list[float]:
-        """Returns one-hot vector with 1 for action with highest Q, 0 otherwise.
-        This is a temporary solution for the following case:
+        with torch.no_grad():
+            input = torch.tensor(observations, dtype=torch.float32, device=self.device).unsqueeze(0)
+            return self.net(input).squeeze(0).tolist()
 
-        output_handler takes argmax over output (previously Q-values), but Q-values do not
-        represent how strongly left should the car go, they represent future rewards.
-        """
-
-        eps = self.epsilon()
-        self.steps_done += 1
-        if random.random() < eps:
-            action = random.randrange(self.output_size)
-        else:
-            with torch.no_grad():
-                input = torch.tensor(observations, dtype=torch.float32, device=self.device).unsqueeze(0)
-                action = int(self.net(input).argmax(dim=1).item())
-
-        output = [0.0] * self.output_size
-        output[action] = 1.0
-        return output
+    def select_action(self, observations: list[float]) -> int:
+        if random.random() < self.epsilon():
+            return random.randrange(self.output_size)
+        return super().select_action(observations)

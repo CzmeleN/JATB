@@ -108,7 +108,7 @@ class Scheduler(IScheduler):
 
         while not game.is_finished:
             observations = game.get_observations()
-            step = game.make_step(policy.predict(observations))
+            step = game.make_step(policy, observations)
             total_reward += step.reward
             steps += 1
 
@@ -127,11 +127,12 @@ class Scheduler(IScheduler):
     @staticmethod
     def _collect_episode(game: Game, policy: IPolicy) -> list[Transition]:
         game.reset()
+        policy = policy.for_episode()
         transitions: list[Transition] = []
         state = game.get_observations()
 
         while not game.is_finished:
-            step = game.make_step(policy.predict(state))
+            step = game.make_step(policy, state)
             reached_finish = game.prev_game_state.get_is_finished()
 
             transitions.append(Transition(state=state,

@@ -1,55 +1,43 @@
 from contextlib import nullcontext
+from dataclasses import asdict
+from pathlib import Path
 from statistics import mean
 
+import torch
 import wandb
 
 from jatb.scheduler import IScheduler, Transition
 from jatb.trainer.dqn_agent import DQNAgent
+from jatb.trainer.dqn_config import DQNConfig
 from jatb.trainer.Itrainer import ITrainer
 from jatb.trainer.replay_memory import ReplayMemory
 
+REPLAY_BUFFER_FILENAME = "replay_buffer.pt"
+
 class DQNTrainer(ITrainer):
-    def __init__(
-        self,
-        scheduler: IScheduler,
-        num_iterations: int = 100,
-        steps_per_collect: int = 200,
-        updates_per_collect: int = 1,
-        batch_size: int = 64,
-        n_actions: int = 6,
-        n_observations: int = 18,
-        buffer_capacity: int = 1000,
-        wandb_project: str | None = None,
-        wandb_run_name: str | None = None,
-    ) -> None:
+    def __init__(self, scheduler: IScheduler, config: DQNConfig) -> None:
         super().__init__(scheduler)
-        self.n_actions = n_actions
-        self.n_observations = n_observations
-        self.agent = DQNAgent(n_observations, n_actions)
-        self.replay_buffer = ReplayMemory(buffer_capacity)
-        self.num_iterations = num_iterations
-        self.steps_per_collect = steps_per_collect
-        self.updates_per_collect = updates_per_collect
-        self.batch_size = batch_size
-        self.buffer_capacity = buffer_capacity
-        self.wandb_project = wandb_project
-        self.wandb_run_name = wandb_run_name
+        self.config = config
+        self.agent = DQNAgent(scheduler.get_input_size(), scheduler.get_output_size(), config)
+        self.replay_buffer = ReplayMemory(config.buffer_capacity)
         self.total_steps = 0
+        self.start_iteration = 0
 
     def train(self) -> None:
         # the wandb run's context manager marks the run as failed if training raises (or Ctrl+C)
         with self._init_wandb() or nullcontext() as run:
-            for iteration in range(self.num_iterations):
-                transitions = self.scheduler.collect_steps(self.agent.policy, num_steps=self.steps_per_collect)
+            for iteration in range(self.start_iteration, self.config.num_iterations):
+                self.agent.policy.steps_done = self.total_steps
+                transitions = self.scheduler.collect_steps(self.agent.policy, num_steps=self.config.steps_per_collect)
                 self.replay_buffer.extend(transitions)
                 self.total_steps += len(transitions)
 
                 metrics = self._collect_metrics(transitions)
 
                 # warmup: don't learn until the buffer holds at least one batch
-                if len(self.replay_buffer) >= self.batch_size:
-                    updates = [self.agent.update(self.replay_buffer.sample(self.batch_size))
-                               for _ in range(self.updates_per_collect)]
+                if len(self.replay_buffer) >= self.config.batch_size:
+                    updates = [self.agent.update(self.replay_buffer.sample(self.config.batch_size))
+                               for _ in range(self.config.updates_per_collect)]
                     if updates:
                         metrics["train/loss"] = mean(u["loss"] for u in updates)
                         metrics["train/q_mean"] = mean(u["q_mean"] for u in updates)
@@ -58,29 +46,51 @@ class DQNTrainer(ITrainer):
                 if run is not None:
                     run.log(metrics, step=iteration)
 
+                done_iterations = iteration + 1
+                if self.config.checkpoint_dir is not None and (
+                        done_iterations % self.config.checkpoint_every == 0
+                        or done_iterations == self.config.num_iterations):
+                    self.save_checkpoint(done_iterations)
+
+    def save_checkpoint(self, iteration: int) -> Path:
+        run_dir = Path(self.config.checkpoint_dir) / (self.config.wandb_run_name or "dqn")
+        run_dir.mkdir(parents=True, exist_ok=True)
+        path = run_dir / f"iter_{iteration:05d}.pt"
+        torch.save({
+            "config": asdict(self.config),
+            "iteration": iteration,
+            "total_steps": self.total_steps,
+            "updates_done": self.agent.updates_done,
+            "net": self.agent.net.state_dict(),
+            "target_net": self.agent.target_net.state_dict(),
+            "optimizer": self.agent.optimizer.state_dict(),
+        }, path)
+        self.replay_buffer.save(run_dir / REPLAY_BUFFER_FILENAME)
+        print(f"checkpoint saved: {path}")
+        return path
+
+    def load_checkpoint(self, path: str | Path) -> None:
+        checkpoint = torch.load(path, map_location=self.agent.device)
+        self.agent.net.load_state_dict(checkpoint["net"])
+        self.agent.target_net.load_state_dict(checkpoint["target_net"])
+        self.agent.optimizer.load_state_dict(checkpoint["optimizer"])
+        self.agent.updates_done = checkpoint["updates_done"]
+        self.total_steps = checkpoint["total_steps"]
+        self.start_iteration = checkpoint["iteration"]
+        buffer_path = Path(path).parent / REPLAY_BUFFER_FILENAME
+        if buffer_path.exists():
+            self.replay_buffer.load(buffer_path)
+
     def _init_wandb(self):
-        if self.wandb_project is None:
-            print("Weights & Biases logging is off: pass wandb_project to DQNTrainer to turn it on")
+        if self.config.wandb_project is None:
+            print("Weights & Biases logging is off: set wandb_project in DQNConfig to turn it on")
             return None
 
         return wandb.init(
-            project=self.wandb_project,
-            name=self.wandb_run_name,
-            config={
-                "algorithm": "DQN",
-                "num_iterations": self.num_iterations,
-                "steps_per_collect": self.steps_per_collect,
-                "updates_per_collect": self.updates_per_collect,
-                "batch_size": self.batch_size,
-                "buffer_capacity": self.buffer_capacity,
-                "n_actions": self.n_actions,
-                "n_observations": self.n_observations,
-                "gamma": self.agent.gamma,
-                "lr": self.agent.optimizer.param_groups[0]["lr"],
-                "eps_start": self.agent.policy.eps_start,
-                "eps_end": self.agent.policy.eps_end,
-                "eps_decay": self.agent.policy.eps_decay,
-            },
+            project=self.config.wandb_project,
+            name=self.config.wandb_run_name,
+            config={"algorithm": "DQN", **asdict(self.config)},
+            settings=wandb.Settings(finish_timeout=60),
         )
 
     def _collect_metrics(self, transitions: list[Transition]) -> dict[str, float]:
