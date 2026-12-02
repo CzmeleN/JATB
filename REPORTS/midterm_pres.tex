@@ -1,0 +1,107 @@
+% compile with lualatex to have pdfpc notes with polish characters
+% some of the packages I've used in my Wayland presentation that might come in handy
+\documentclass[aspectratio=169]{beamer}
+\usepackage[polish]{babel}
+\usepackage{pdfpc}
+\usepackage{tikz}
+\usepackage{multicol}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric}
+\usepackage{booktabs}
+\usepackage{listings}
+\usetheme{Warsaw}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+\setkeys{Gin}{width=\linewidth,height=0.8\textheight,keepaspectratio}
+
+% single row navbar (with section names)
+\makeatletter
+\newcommand\neighbours{
+  \def\sectionentry##1##2##3##4##5{
+    \ifnum##1>\numexpr\c@section-2\relax
+      \ifnum##1<\numexpr\c@section+2\relax
+        \ifnum##1=\c@section
+          \hyperlink{Navigation##3}{##2}
+        \else
+          \hyperlink{Navigation##3}{\color{fg!50!bg}##2}
+        \fi
+        \hspace{2em}
+      \fi
+    \fi\ignorespaces}
+  \def\beamer@subsectionentry##1##2##3##4##5{}
+  \def\slideentry##1##2##3##4##5##6{}
+  \dohead}
+
+\setbeamertemplate{headline}{
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.4ex,dp=1.0ex,leftskip=1em]{section in head/foot}
+    \usebeamerfont{section in head/foot}\strut\neighbours
+  \end{beamercolorbox}
+  \vskip1pt
+}
+\makeatother
+
+
+\title{Just Another Trackmania Bot}
+\subtitle{NEAT \& DQN for Trackmania Nations Forever}
+\author{Jakub Iliński, Stanisław Burdzicki, Jan Mączyński}
+\institute{Uniwersytet Wrocławski}
+\date{\today}
+
+\begin{document}
+
+\begin{frame}
+    \titlepage
+\end{frame}
+
+\begin{frame}{Contents}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \tableofcontents[sections={1-4}]
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \tableofcontents[sections={5-6}]
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{section name}
+
+\begin{frame}{examples}
+    \begin{itemize}
+        \item item1
+        \item item2
+    \end{itemize}
+    \vspace{3mm}
+    \begin{exampleblock}{block}
+        some text \textbf{bold} \emph{cursive} \texttt{code-like}
+    \end{exampleblock}
+    \pdfpcnote{
+        - notes for the presenter's view var\string_test
+    }
+\end{frame}
+
+\subsection{subsections name}
+
+\begin{frame}{columns and other blocks}
+    \begin{columns}[T]
+        \begin{column}{0.5\textwidth}
+            \textbf{col 1}
+            \begin{itemize}
+                \item item $\rightarrow$ \dots
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \textbf{col 2}
+        \end{column}
+    \end{columns}
+    \vspace{3mm}
+    \begin{block}{normal block}
+        some text
+    \end{block}
+    \vspace{3mm}
+    \begin{alertblock}{alert}
+        some more text
+    \end{alertblock}
+\end{frame}
+
+\end{document}
