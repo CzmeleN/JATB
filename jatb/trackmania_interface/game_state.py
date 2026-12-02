@@ -1,5 +1,13 @@
 import math
 
+# observation scales chosen heuristically
+# TODO tuning
+SPEED_SCALE: float = 100.0
+ANGULAR_VELOCITY_SCALE: float = 5.0
+MAX_GEAR: float = 5.0
+LATERAL_DISTANCE_SCALE: float = 10.0
+CORNER_DISTANCE_SCALE: float = 100.0
+
 class GameState:
     """
         class to represetn all relevant game state informations.
@@ -32,7 +40,7 @@ class GameState:
         self.__orientation_up: tuple[float, float, float] = (0.0, 0.0, 0.0)
         self.__orientation_track: tuple[float, float, float] = (0.0, 0.0, 0.0)
         self.__angular_velocity: tuple[float, float, float] = (0.0, 0.0, 0.0)
-        self.__gear: int = 0
+        self.__gear: float = 0.0
         self.__turning_rate: float = 0.0
         self.__heading_track: tuple[float, float] = (0.0, 0.0)
         self.__centerline_lateral_distance: float = 0.0
@@ -79,7 +87,7 @@ class GameState:
     # current local speed
     @staticmethod
     def __normalize_current_local_speed(value: tuple[float, float, float]) -> tuple[float, float, float]:
-        return value # TODO
+        return (value[0] / SPEED_SCALE, value[1] / SPEED_SCALE, value[2] / SPEED_SCALE)
 
     def set_current_local_speed(self, value: tuple[float, float, float]) -> None:
         self._validate_vector3(value)
@@ -141,7 +149,8 @@ class GameState:
     # angular velocity
     @staticmethod
     def __normalize_angular_velocity(value: tuple[float, float, float]) -> tuple[float, float, float]:
-        return value # TODO
+        return (value[0] / ANGULAR_VELOCITY_SCALE, value[1] / ANGULAR_VELOCITY_SCALE,
+                value[2] / ANGULAR_VELOCITY_SCALE)
 
     def set_angular_velocity(self, value: tuple[float, float, float]) -> None:
         self._validate_vector3(value)
@@ -152,13 +161,13 @@ class GameState:
 
     # gear
     @staticmethod
-    def __normalize_gear(value: int) -> int:
-        return value # TODO
+    def __normalize_gear(value: int) -> float:
+        return value / MAX_GEAR
 
     def set_gear(self, value: int) -> None:
         self.__gear = GameState.__normalize_gear(value)
 
-    def get_gear(self) -> int:
+    def get_gear(self) -> float:
         return self.__gear
 
     # turning rate
@@ -206,7 +215,7 @@ class GameState:
     # centerline lateral distance
     @staticmethod
     def __normalize_centerline_lateral_distance(value: float) -> float:
-        return value # TODO
+        return value / LATERAL_DISTANCE_SCALE
 
     def set_centerline_lateral_distance(self, value: float) -> None:
         self.__centerline_lateral_distance = GameState.__normalize_centerline_lateral_distance(value)
@@ -228,7 +237,7 @@ class GameState:
     # distance to next corner
     @staticmethod
     def __normalize_distance_to_next_corner(value: float) -> float:
-        return value # TODO
+        return value / CORNER_DISTANCE_SCALE
 
     def set_distance_to_next_corner(self, value: float) -> None:
         self.__distance_to_next_corner = GameState.__normalize_distance_to_next_corner(value)
@@ -239,7 +248,7 @@ class GameState:
     # distance between next corners
     @staticmethod
     def __normalize_distance_between_next_corners(value: float) -> float:
-        return value # TODO
+        return value / CORNER_DISTANCE_SCALE
 
     def set_distance_between_next_corners(self, value: float) -> None:
         self.__distance_between_next_corners = GameState.__normalize_distance_between_next_corners(value)
