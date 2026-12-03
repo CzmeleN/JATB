@@ -13,6 +13,7 @@ TAG_COLNAME = "tag"
 X_COLNAME = "pos_x"
 Z_COLNAME = "pos_z"
 EPSILON = 1e-6
+TRACK_DIRECTION_SPAN = 10  # centerline points (10 ms apart) on each side
 MAPS_DIR = Path(__file__).parents[1] / "maps"
 
 FloatArr = npt.NDArray[np.float64]
@@ -66,6 +67,13 @@ class MapDataProvider():
         closer = s2 if abs(s2) < abs(s1) else s1
 
         return closer, float(self.covered[i]) / self.length, int(self.rts[i])
+
+    def track_direction(self, x: float, z: float) -> tuple[float, float]:
+        """(dx, dz) of the centerline around the nearest point"""
+        _, i = self.tree.query((x, z))
+        a = self.points[max(i - TRACK_DIRECTION_SPAN, 0)]
+        b = self.points[min(i + TRACK_DIRECTION_SPAN, len(self.points) - 1)]
+        return float(b[0] - a[0]), float(b[1] - a[1])
 
     def try_get_next_tag(self, race_time: int) -> TagInfo | None:
         i = int(np.searchsorted(self.tag_rt, race_time, side="right"))
