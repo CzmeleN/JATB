@@ -64,7 +64,115 @@
   \end{columns}
 \end{frame}
 
-\section{section name}
+\section{Introduction}
+
+\subsection{Our goal}
+
+\begin{frame}{Our goal}
+    \begin{itemize}
+        \item Be able to communicate with a \emph{Trackmania Nations Forever} instance on Linux
+        \item Create a framework for training the agents on \textbf{multiple instances at once}
+        \item Train Neural network-based agents capable of beating \textbf{every one of 15} \emph{White} difficulty tracks.
+    \end{itemize}
+    \pdfpcnote{
+        - All of the above will be discussed in more detail shortly
+    }
+\end{frame}
+
+\subsection{Other bots}
+
+\begin{frame}{Others' bots}
+    \begin{columns}[T]
+        \begin{column}{0.5\textwidth}
+            \textbf{Linesight}
+            {\tiny https://github.com/Linesight-RL/linesight}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \textbf{Yosh}
+            \vspace{3mm}
+            \includegraphics{img/yosh.png}
+            {\tiny https://www.youtube.com/@yoshtm}
+        \end{column}
+    \end{columns}
+    \pdfpcnote{
+        - Linesight - this is the most advanced open-source trackmania bot, it uses a convolutional neural network in addition to the basic game info to know the distances from the walls, we mainly looked into their code when writing the communication plugin and scripts
+        - Yosh - has the most amount of videos about trackmania bots, we took inspiration from his youtube videos by analyzing what input does he gather and feed the models
+    }
+\end{frame}
+
+\section{Architecture}
+
+\section{Architecture}
+
+% TODO chcemy na jednym slajdzie całą architekturę czy np. interfejs z trackmanią osobno?
+\begin{frame}{Architecture}
+\pdfpcnote{
+    - TMNF launched in Wine on a virtual desktop to make the focus working correctly under wayland
+    - We use TMLoader to load the TMInterface mod, which provides a handy API for game data / input, more commonly used in TAS runs
+    - We have written an angelscript plugin which TMInterface loads, it allows us to receive game data every simulation tick, and send input asynchronously through a webscoket
+}
+\end{frame}
+
+\subsection{Entry points}
+
+\begin{frame}{Different entry points}
+    \begin{columns}[T]
+        \begin{column}{0.5\textwidth}
+            \textbf{Running the bots}
+            \texttt{poetry run jatb}
+            \begin{itemize}
+                \item create reward function, i/o handlers and policy instances
+                \item instantiate the scheduler
+                \item shceduler handles creation of \texttt{N} instances of TMNF
+                \item scheduler is able to run a given amount of games on available instances
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \textbf{Training the bots}
+            \emph{separate train\_dqn.py and train\_neat.py}
+            \begin{itemize}
+                    % TODO
+                \item TODO: write the differences and similarities to the poetry run jatb
+            \end{itemize}
+        \end{column}
+    \end{columns}
+    \vspace{3mm}
+    \begin{exampleblock}{Utils}
+        \texttt{poetry run record <centerline.csv>} \\
+        \texttt{python3 tag.py <centerline.csv> <tags.csv>} \emph{standalone}
+    \end{exampleblock}
+    \pdfpcnote{
+        - show a short demo of 1) recording 2) tagging 3) running
+    }
+\end{frame}
+
+\section{Algorithms}
+
+\subsection{NEAT}
+
+\begin{frame}{NEAT}
+\end{frame}
+
+\subsection{DQN}
+
+\begin{frame}{DQN}
+\end{frame}
+
+\section{Future plans}
+
+\begin{frame}{Future plans}
+    \begin{itemize}
+        \item Debugging of the NEAT algorithm
+        \item Making DQN complete the A01-White
+        \item While above, fine-tune and check different reward functions
+        \item Refactor the code to use RAII
+    \end{itemize}
+    \pdfpcnote{
+        - ad. reward functions: add some values like centerline distance to help guide the bot throughout the map, then introduce reward for speed, etc...
+    }
+\end{frame}
+
+\section{Draft slides}
 
 \begin{frame}{examples}
     \begin{itemize}
