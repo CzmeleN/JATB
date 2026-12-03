@@ -1,7 +1,7 @@
 % compile with lualatex to have pdfpc notes with polish characters
 % some of the packages I've used in my Wayland presentation that might come in handy
 \documentclass[aspectratio=169]{beamer}
-\usepackage[polish]{babel}
+\usepackage[polish, main=english]{babel}
 \usepackage{pdfpc}
 \usepackage{tikz}
 \usepackage{multicol}
@@ -99,14 +99,14 @@
         \end{column}
     \end{columns}
     \pdfpcnote{
-        - Linesight - this is the most advanced open-source trackmania bot, it uses a convolutional neural network in addition to the basic game info to know the distances from the walls, we mainly looked into their code when writing the communication plugin and scripts
-        - Yosh - has the most amount of videos about trackmania bots, we took inspiration from his youtube videos by analyzing what input does he gather and feed the models
+        - Linesight - this is the most advanced open-source trackmania bot, it uses a convolutional neural network in addition to the basic game info to know the distances from the walls, then feeds all the input to IQN (distributed dqn) we mainly looked into their code when writing the communication plugin and scripts
+        - Yosh - has made the most videos about trackmania bots, we took inspiration from his youtube videos by analyzing what input he gathers and feeds the models
     }
 \end{frame}
 
-\section{Architecture}
+\section{Our project}
 
-\section{Architecture}
+\subsection{Architecture}
 
 % TODO chcemy na jednym slajdzie całą architekturę czy np. interfejs z trackmanią osobno?
 \begin{frame}{Architecture}
@@ -133,10 +133,13 @@
         \end{column}
         \begin{column}{0.5\textwidth}
             \textbf{Training the bots}
-            \emph{separate train\_dqn.py and train\_neat.py}
+            \emph{with separate scripts}
             \begin{itemize}
                     % TODO
-                \item TODO: write the differences and similarities to the poetry run jatb
+                \item same blocks - reward, io/handlers, scheduler with \texttt{N} instances
+                \item policies are created and adjusted by the trainer scripts
+                \item \textbf{NEAT} each epoch the scheduler runs the whole population
+                \item \textbf{DQN} one policy collects transitions into a buffer, then gradient updates
             \end{itemize}
         \end{column}
     \end{columns}
@@ -147,6 +150,9 @@
     \end{exampleblock}
     \pdfpcnote{
         - show a short demo of 1) recording 2) tagging 3) running
+        - NEAT now set 150 genomes, total reward is the fitness, then speciation and reproduction
+        - DQN one policy collects steps\string_per\string_collect into a replay buffer, then gradient updates
+        - NEAT saves a JSON checkpoint every epoch and can resume, DQN logs to wandb
     }
 \end{frame}
 
