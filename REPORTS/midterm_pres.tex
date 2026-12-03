@@ -3,6 +3,7 @@
 \documentclass[aspectratio=169]{beamer}
 \usepackage[polish, main=english]{babel}
 \usepackage{pdfpc}
+\usepackage{multimedia}
 \usepackage{tikz}
 \usepackage{multicol}
 \usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric}
@@ -432,7 +433,87 @@
 
 \subsection{DQN}
 
+\begin{frame}{DQN -- idea}
+    $Q_\theta(s, a)$ -- \textbf{the network we train}: how much reward we expect from now on if in state $s$ we take action $a$
+
+    \vspace{4mm}
+    \textbf{Driving:} take the action with the highest value
+    \[
+        a = \arg\max_{a'} Q_\theta(s, a')
+    \]
+
+    \textbf{Learning:} after each step $(s, a, r, s')$ pull $Q_\theta(s, a)$ towards
+    \[
+        y = \underbrace{r}_{\text{reward now}} + \gamma \underbrace{\max_{a'} Q_\theta(s', a')}_{\text{best value later}}
+        \qquad \gamma = 0.99
+    \]
+    by minimizing the loss
+    \[
+        L(\theta) = \big(y - Q_\theta(s, a)\big)^2
+    \]
+
+    \pdfpcnote{
+        - Q is a function, approximated by a neural network: input = state (18 numbers), output = one value per action (3)
+        - the target y uses the network's own estimate of the next state, so Q learns from itself step by step
+        - y is treated as a constant (no gradient through it); in code we use the Huber loss instead of the square, it is less sensitive to large errors
+        - transitions come from a replay buffer, random batches of 64
+        - epsilon-greedy: with probability epsilon take a random action instead of argmax, to explore
+    }
+\end{frame}
+
 \begin{frame}{DQN}
+    \begin{columns}[T]
+        \begin{column}{0.55\textwidth}
+            \textbf{Setup}
+            \begin{itemize}
+                \item MLP $18 \to 128 \to 128 \to 3$, Double DQN with a target network
+                \item inputs: speed, angular velocity, tilt, gear, \textbf{angle to the track}, distance from the centerline, next two corners (side, distance)
+                \item actions: full gas, steer left / straight / right
+                \item reward: progress along the centerline
+                \item episode ends after 2\,s without progress or at 24\,s
+                \item 4 TMNF instances collect in parallel, replay buffer 100k, $\varepsilon$: $0.9 \to 0.05$
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.45\textwidth}
+            \textbf{A01, 1 hour of training}
+            \vspace{2mm}
+
+            \small
+            \begin{tabular}{lr}
+                \toprule
+                                     & progress \\
+                \midrule
+                no angle to the track & 18\,\%   \\
+                angle to the track    & 68\,\%   \\
+                best, no randomness   & 84\,\%   \\
+                \bottomrule
+            \end{tabular}
+
+            \vspace{1mm}
+            {\footnotesize progress = share of the track covered in 24\,s}
+
+            \vspace{2mm}
+            \includegraphics[width=\linewidth,height=0.38\textheight,keepaspectratio]{img/training_loss.png}
+        \end{column}
+    \end{columns}
+    \pdfpcnote{
+        - progress = share of the centerline covered, averaged over the last 20 training iterations
+        - without the angle the car could not tell "going back to the middle" from "heading into the wall", it stopped at the first corner
+        - the 24 s limit is below the author time (24.54 s), so the car cannot finish yet
+        - the loss grows: the car keeps reaching new parts of the track and the expected returns grow, so the targets y move; in DQN the loss does not measure how well it drives
+    }
+\end{frame}
+
+\begin{frame}{DQN -- a drive on A01}
+    \centering
+    \movie[width=0.85\linewidth,height=0.478\linewidth,autostart]{\includegraphics[width=0.85\linewidth]{img/dqn_a01_poster.jpg}}{img/dqn_a01.mp4}
+
+    {\small best checkpoint (iteration 115, 1 hour of training), no randomness: 85\,\% of the track in 24\,s}
+    \pdfpcnote{
+        - the video plays in pdfpc; in a plain PDF viewer only the still frame is shown
+        - the car drives with full gas all the time, the network only steers
+        - it stops at 24 s, below the author time, so it does not reach the finish yet
+    }
 \end{frame}
 
 \section{Future plans}
@@ -449,44 +530,9 @@
     }
 \end{frame}
 
-\section{Draft slides}
-
-\begin{frame}{examples}
-    \begin{itemize}
-        \item item1
-        \item item2
-    \end{itemize}
-    \vspace{3mm}
-    \begin{exampleblock}{block}
-        some text \textbf{bold} \emph{cursive} \texttt{code-like}
-    \end{exampleblock}
-    \pdfpcnote{
-        - notes for the presenter's view var\string_test
-    }
-\end{frame}
-
-\subsection{subsections name}
-
-\begin{frame}{columns and other blocks}
-    \begin{columns}[T]
-        \begin{column}{0.5\textwidth}
-            \textbf{col 1}
-            \begin{itemize}
-                \item item $\rightarrow$ \dots
-            \end{itemize}
-        \end{column}
-        \begin{column}{0.5\textwidth}
-            \textbf{col 2}
-        \end{column}
-    \end{columns}
-    \vspace{3mm}
-    \begin{block}{normal block}
-        some text
-    \end{block}
-    \vspace{3mm}
-    \begin{alertblock}{alert}
-        some more text
-    \end{alertblock}
+\begin{frame}[plain]
+    \centering
+    \Huge Thank you!
 \end{frame}
 
 \end{document}
