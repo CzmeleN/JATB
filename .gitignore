@@ -226,4 +226,3 @@ wandb/
 
 # DQN checkpoints
 checkpoints/
-*.pt
