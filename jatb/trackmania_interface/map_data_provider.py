@@ -13,13 +13,15 @@ TAG_COLNAME = "tag"
 X_COLNAME = "pos_x"
 Z_COLNAME = "pos_z"
 EPSILON = 1e-6
+TRACK_DIRECTION_SPAN = 10  # centerline points (10 ms apart) on each side
+MAPS_DIR = Path(__file__).parents[1] / "maps"
 
 FloatArr = npt.NDArray[np.float64]
 IntArr = npt.NDArray[np.int64]
 
 
 class MapDataProvider():
-    def __init__(self, map_name: str, maps_dir: str, centerline_filename: str, tags_filename: str):
+    def __init__(self, map_name: str, maps_dir: str | Path, centerline_filename: str, tags_filename: str):
         self.map_name = map_name
         map_dir = Path(maps_dir) / map_name
 
@@ -65,6 +67,13 @@ class MapDataProvider():
         closer = s2 if abs(s2) < abs(s1) else s1
 
         return closer, float(self.covered[i]) / self.length, int(self.rts[i])
+
+    def track_direction(self, x: float, z: float) -> tuple[float, float]:
+        """(dx, dz) of the centerline around the nearest point"""
+        _, i = self.tree.query((x, z))
+        a = self.points[max(i - TRACK_DIRECTION_SPAN, 0)]
+        b = self.points[min(i + TRACK_DIRECTION_SPAN, len(self.points) - 1)]
+        return float(b[0] - a[0]), float(b[1] - a[1])
 
     def try_get_next_tag(self, race_time: int) -> TagInfo | None:
         i = int(np.searchsorted(self.tag_rt, race_time, side="right"))
