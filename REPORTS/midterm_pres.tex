@@ -1,0 +1,541 @@
+% compile with lualatex to have pdfpc notes with polish characters
+% some of the packages I've used in my Wayland presentation that might come in handy
+\documentclass[aspectratio=169]{beamer}
+\usepackage[polish, main=english]{babel}
+\usepackage[hidenotes]{pdfpc}
+\usepackage{multimedia}
+\usepackage{tikz}
+\usepackage{multicol}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric}
+\usepackage{booktabs}
+\usepackage{listings}
+\usetheme{Warsaw}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+\setkeys{Gin}{width=\linewidth,height=0.8\textheight,keepaspectratio}
+
+% single row navbar (with section names)
+\makeatletter
+\newcommand\neighbours{
+  \def\sectionentry##1##2##3##4##5{
+    \ifnum##1>\numexpr\c@section-2\relax
+      \ifnum##1<\numexpr\c@section+2\relax
+        \ifnum##1=\c@section
+          \hyperlink{Navigation##3}{##2}
+        \else
+          \hyperlink{Navigation##3}{\color{fg!50!bg}##2}
+        \fi
+        \hspace{2em}
+      \fi
+    \fi\ignorespaces}
+  \def\beamer@subsectionentry##1##2##3##4##5{}
+  \def\slideentry##1##2##3##4##5##6{}
+  \dohead}
+
+\setbeamertemplate{headline}{
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.4ex,dp=1.0ex,leftskip=1em]{section in head/foot}
+    \usebeamerfont{section in head/foot}\strut\neighbours
+  \end{beamercolorbox}
+  \vskip1pt
+}
+\makeatother
+
+
+\title{Just Another Trackmania Bot}
+\subtitle{NEAT \& DQN for Trackmania Nations Forever}
+\author{Jakub Iliński, Stanisław Burdzicki, Jan Mączyński}
+\institute{Uniwersytet Wrocławski}
+\date{\today}
+
+\begin{document}
+
+\begin{frame}
+    \titlepage
+\end{frame}
+
+\begin{frame}{Contents}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \tableofcontents[sections={1-4}]
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \tableofcontents[sections={5-6}]
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Introduction}
+
+\subsection{Our goal}
+
+\begin{frame}{Our goal}
+    \begin{itemize}
+        \item Be able to communicate with a \emph{Trackmania Nations Forever} instance on Linux
+        \item Create a framework for training the agents on \textbf{multiple instances at once}
+        \item Train Neural network-based agents capable of beating \textbf{every one of 15} \emph{White} difficulty tracks.
+    \end{itemize}
+    \pdfpcnote{
+        - All of the above will be discussed in more detail shortly
+    }
+\end{frame}
+
+\subsection{Other bots}
+
+\begin{frame}{Others' bots}
+    \begin{columns}[T]
+        \begin{column}{0.5\textwidth}
+            \textbf{Linesight}
+
+            \vspace{3mm}
+            \includegraphics{img/linesight.png}
+            {\tiny https://github.com/Linesight-RL/linesight}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \textbf{Yosh's bots}
+
+            \vspace{3mm}
+            \includegraphics{img/yosh.png}
+            {\tiny https://www.youtube.com/@yoshtm}
+        \end{column}
+    \end{columns}
+    \pdfpcnote{
+        - Linesight - this is the most advanced open-source trackmania bot, it uses a convolutional neural network in addition to the basic game info to know the distances from the walls, then feeds all the input to IQN (distributed dqn) we mainly looked into their code when writing the communication plugin and scripts
+        - Yosh - has made the most videos about trackmania bots, we took inspiration from his youtube videos by analyzing what input he gathers and feeds the models
+    }
+\end{frame}
+
+\section{Our project}
+
+\subsection{Architecture}
+
+\begin{frame}{Architecture}
+    \centering
+    \includegraphics{img/architektura.jpg}
+\pdfpcnote{
+    - TMNF launched in Wine on a virtual desktop to make the focus working correctly under wayland
+    - We use TMLoader to load the TMInterface mod, which provides a handy API for game data / input, more commonly used in TAS runs
+    - We have written an angelscript plugin which TMInterface loads, it allows us to receive game data every simulation tick, and send input asynchronously through a webscoket
+}
+\end{frame}
+
+\subsection{Entry points}
+
+\begin{frame}{Different entry points}
+    \begin{columns}[T]
+        \begin{column}{0.5\textwidth}
+            \textbf{Running the bots}
+            \texttt{poetry run jatb}
+            \begin{itemize}
+                \item create reward function, i/o handlers and policy instances
+                \item instantiate the scheduler
+                \item shceduler handles creation of \texttt{N} instances of TMNF
+                \item scheduler is able to run a given amount of games on available instances
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \textbf{Training the bots}
+            \emph{with separate scripts}
+            \begin{itemize}
+                    % TODO
+                \item same blocks - reward, io/handlers, scheduler with \texttt{N} instances
+                \item policies are created and adjusted by the trainer scripts
+                \item \textbf{NEAT} each epoch the scheduler runs the whole population
+                \item \textbf{DQN} one policy collects transitions into a buffer, then gradient updates
+            \end{itemize}
+        \end{column}
+    \end{columns}
+    \vspace{3mm}
+    \begin{exampleblock}{Utils}
+        \texttt{poetry run record <centerline.csv>} \\
+        \texttt{python3 tag.py <centerline.csv> <tags.csv>} \emph{standalone}
+    \end{exampleblock}
+    \pdfpcnote{
+        - three ways to run the project: main (the car just drives with a given policy), train dqn and train neat
+        - show a short demo of 1) recording 2) tagging 3) running
+        - NEAT now set 150 genomes, total reward is the fitness, then speciation and reproduction
+        - DQN one policy collects steps\string_per\string_collect into a replay buffer, then gradient updates
+        - NEAT saves a JSON checkpoint every epoch and can resume, DQN logs to wandb
+    }
+\end{frame}
+
+\subsection{Scheduler}
+
+\begin{frame}{Scheduler: one interface, two algorithms}
+    \begin{columns}[T]
+        \begin{column}{0.5\textwidth}
+            \textbf{NEAT}
+            \begin{itemize}
+                \item learns \textbf{between} generations
+                \item needs one number per network: fitness of a whole run
+                \item \texttt{run\_games(policies)} \\ $\rightarrow$ one \texttt{GameResult} per policy
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \textbf{DQN}
+            \begin{itemize}
+                \item learns \textbf{while} driving
+                \item needs every single step: $(s, a, r, s', done)$
+                \item \texttt{collect\_steps(policy, n)} \\ $\rightarrow$ list of \texttt{Transition}s
+            \end{itemize}
+        \end{column}
+    \end{columns}
+    \vspace{3mm}
+    \begin{alertblock}{The hardest part}
+        One scheduler that serves both: the trainer calls one simple function and gets the results when they are ready
+    \end{alertblock}
+    \pdfpcnote{
+        - writing the scheduler was the hardest part, because the two algorithms learn at different moments
+        - NEAT: every genome drives a whole run, only then we know its fitness and can create the next generation
+        - DQN: learning happens during driving, so it needs every transition, not only the final score
+        - so the scheduler exposes two functions, each trainer uses only the one it needs
+    }
+\end{frame}
+
+\begin{frame}{Scheduler: a pool of games}
+    \begin{itemize}
+        \item keeps a pool of \texttt{N} TMNF instances (\texttt{Game} objects)
+        \item games are launched once and reused, a run is restarted instead of relaunching the game
+        \item games run \textbf{in parallel}, each in its own thread
+        \item hands out policies to free games and collects the results
+        \item computes the reward with the given \texttt{IRewardFunction}
+    \end{itemize}
+    \vspace{3mm}
+    \begin{exampleblock}{For the trainer it is just}
+        \texttt{results = scheduler.run\_games(policies)} \\
+        \texttt{transitions = scheduler.collect\_steps(policy, n)}
+    \end{exampleblock}
+    \pdfpcnote{
+        - the trainer does not know how many games there are or how they are launched
+        - launching TMNF takes many seconds, so the games are started once and only the run is restarted
+    }
+\end{frame}
+
+\subsection{Game state}
+
+\begin{frame}{Game state}
+    \begin{columns}[T]
+        \begin{column}{0.5\textwidth}
+            \textbf{From TMInterface}
+            \begin{itemize}
+                \item position, velocity
+                \item local speed (car's frame)
+                \item orientation: forward and up vectors
+                \item angular velocity
+                \item gear, turning rate
+                \item finished flag
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \textbf{Computed by us}
+            \begin{itemize}
+                \item lateral distance from the centerline
+                \item progress along the centerline
+                \item distance to the next corner
+                \item direction of the next corner
+                \item distance between the next two corners
+                \item direction of the corner after that
+            \end{itemize}
+        \end{column}
+    \end{columns}
+    \vspace{3mm}
+    \begin{exampleblock}{Map data}
+        centerline recorded with \texttt{record}, corners marked with \texttt{tag.py}
+    \end{exampleblock}
+    \pdfpcnote{
+        - left column: values the plugin reads every tick and sends to us
+        - right column: TMInterface knows nothing about the track layout, so we compute it ourselves from a recorded run and hand-made corner tags
+        - the orientation is two vectors instead of three angles, so the values are continuous
+    }
+\end{frame}
+
+\subsection{I/O}
+
+\begin{frame}{Architecture: I/O}
+    \begin{columns}[c]
+        \begin{column}{0.55\textwidth}
+            \includegraphics{img/architektura.jpg}
+        \end{column}
+        \begin{column}{0.45\textwidth}
+            \textbf{One \texttt{Io} per game}
+            \begin{itemize}
+                \item \texttt{CommManager} -- socket to the plugin, receives frames in a background thread
+                \item \texttt{MapDataProvider} -- centerline and corners
+                \item \texttt{IInputHandler} -- \texttt{GameState} $\rightarrow$ network input
+                \item \texttt{IOutputHandler} -- network output $\rightarrow$ gas and steer
+            \end{itemize}
+        \end{column}
+    \end{columns}
+    \pdfpcnote{
+        - back to the architecture diagram, the top part
+        - the input handler chooses which game state values the network sees and normalizes them
+        - the output handler turns the network output into an action, now 6 discrete actions
+        - thanks to this, NEAT and DQN use the same game code, only the handlers can differ
+    }
+\end{frame}
+
+\section{Algorithms}
+
+\subsection{NEAT}
+
+\begin{frame}{NEAT: genome and genes}
+    \begin{columns}[c]
+        \begin{column}{0.5\textwidth}
+            \includegraphics[width=\linewidth,height=0.75\textheight,keepaspectratio]{img/genome.jpg}
+
+            {\scriptsize inputs 1--18, outputs 19--24, hidden 25}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \textbf{Genome} = one neural network
+            \begin{itemize}
+                \item \textbf{node genes}: input, bias, hidden, output
+                \item \textbf{connection genes}: from, to, weight, enabled, \textbf{innovation number}
+            \end{itemize}
+            \vspace{2mm}
+            {\small
+            \begin{tabular}{ccccc}
+                \toprule
+                innov. & from & to & weight & enabled \\
+                \midrule
+                1 & 1 & 19 & -1.0 & \textbf{no} \\
+                2 & 17 & 23 & 0.8 & yes \\
+                3 & 18 & 24 & 1.6 & yes \\
+                4 & 1 & 25 & 0.5 & yes \\
+                5 & 25 & 19 & -1.0 & yes \\
+                6 & 17 & 25 & -0.3 & yes \\
+                \bottomrule
+            \end{tabular}
+            }
+        \end{column}
+    \end{columns}
+    \pdfpcnote{
+        - a genome is a list of genes describing one network, there are no layers, just a graph
+        - the picture and the table show the same network: node 25 appeared by splitting connection 1 to 19, which is now disabled and not drawn
+        - the innovation number marks when a connection first appeared in the whole population, the same connection has the same number in every genome
+        - NEAT evolves both the weights and the structure of the network
+    }
+\end{frame}
+
+\begin{frame}{NEAT: 1. initial population}
+    \begin{columns}[c]
+        \begin{column}{0.55\textwidth}
+            \includegraphics{img/1.jpg}
+        \end{column}
+        \begin{column}{0.45\textwidth}
+            \begin{itemize}
+                \item 150 minimal networks
+                \item no hidden nodes
+                \item every input (and bias) connected to every output
+                \item the same structure, random weights
+            \end{itemize}
+        \end{column}
+    \end{columns}
+    \pdfpcnote{
+        - NEAT starts as small as possible and adds structure only when it helps
+        - for us: 18 inputs plus bias, 6 outputs, so 114 connections in every genome
+    }
+\end{frame}
+
+\begin{frame}{NEAT: 2. fitness}
+    \begin{columns}[c]
+        \begin{column}{0.55\textwidth}
+            \includegraphics{img/2.jpg}
+        \end{column}
+        \begin{column}{0.45\textwidth}
+            \begin{itemize}
+                \item every network drives one run
+                \item fitness = sum of rewards from that run
+                \item all runs of a generation go through \texttt{run\_games}
+            \end{itemize}
+        \end{column}
+    \end{columns}
+    \pdfpcnote{
+        - this is the place where the scheduler runs many games in parallel
+    }
+\end{frame}
+
+\begin{frame}{NEAT: 3. speciation}
+    \begin{columns}[c]
+        \begin{column}{0.55\textwidth}
+            \includegraphics{img/3.jpg}
+        \end{column}
+        \begin{column}{0.45\textwidth}
+            \begin{itemize}
+                \item similar genomes form a \textbf{species}
+                \item distance: different genes + weight differences
+                \item fitness is divided by the species size
+                \item new structures compete inside their species first
+            \end{itemize}
+        \end{column}
+    \end{columns}
+    \pdfpcnote{
+        - a new hidden node usually makes the network worse at first, the species gives it a few generations to tune its weights
+        - dividing the fitness by the species size stops one big species from taking over the population
+        - the threshold is adjusted automatically to keep about 10 species
+    }
+\end{frame}
+
+\begin{frame}{NEAT: 4. reproduction}
+    \begin{itemize}
+        \item each species gets children proportional to its fitness
+        \item parents: the best 20\% of the species
+        \item the champion of a species bigger than 5 is copied unchanged
+        \item 25\% of children: mutated copy of one parent
+        \item 75\%: crossover of two parents, then mutation
+        \item a species without improvement for 15 generations gets no children
+    \end{itemize}
+    \pdfpcnote{
+        - the numbers come from the original NEAT paper, Stanley and Miikkulainen 2002
+    }
+\end{frame}
+
+\begin{frame}{NEAT: mutation}
+    \begin{columns}[c]
+        \begin{column}{0.55\textwidth}
+            \includegraphics{img/mutation.jpg}
+        \end{column}
+        \begin{column}{0.45\textwidth}
+            \begin{itemize}
+                \item \textbf{weights}: small shift (90\%) or a new random value (10\%)
+                \item \textbf{add connection}: new gene with a new innovation number
+                \item \textbf{add node}: split $A \rightarrow B$ into $A \rightarrow N \rightarrow B$
+                \item the network always stays acyclic
+            \end{itemize}
+        \end{column}
+    \end{columns}
+    \pdfpcnote{
+        - on the picture: two weights changed and gene 9 was added
+        - add node: the old connection is disabled, the new one into the node gets weight 1 and the one out of it the old weight, so the network behaves almost the same as before
+        - mutations never enable a disabled gene, only crossover can do it
+    }
+\end{frame}
+
+\begin{frame}{NEAT: crossover}
+    \begin{columns}[c]
+        \begin{column}{0.55\textwidth}
+            \includegraphics{img/crossover.jpg}
+        \end{column}
+        \begin{column}{0.45\textwidth}
+            \begin{itemize}
+                \item genes lined up by innovation number
+                \item \textbf{matching} (1, 2, 4): randomly from either parent
+                \item \textbf{disjoint} (3, 5, 6, 7) and \textbf{excess} (8): from the fitter parent
+                \item gene disabled in a parent: stays disabled with 75\%
+            \end{itemize}
+        \end{column}
+    \end{columns}
+    \pdfpcnote{
+        - genome a is fitter, so the child gets the structure of a: genes 1 to 5 and 8, genes 6 and 7 of b are lost
+        - with equal fitness the disjoint and excess genes are taken randomly from both parents
+        - no need to compare the network graphs, it is enough to compare two lists of numbers
+    }
+\end{frame}
+
+\subsection{DQN}
+
+\begin{frame}{DQN -- idea}
+    $Q_\theta(s, a)$ -- \textbf{the network we train}: how much reward we expect from now on if in state $s$ we take action $a$
+
+    \vspace{4mm}
+    \textbf{Driving:} take the action with the highest value
+    \[
+        a = \arg\max_{a'} Q_\theta(s, a')
+    \]
+
+    \textbf{Learning:} after each step $(s, a, r, s')$ pull $Q_\theta(s, a)$ towards
+    \[
+        y = \underbrace{r}_{\text{reward now}} + \gamma \underbrace{\max_{a'} Q_\theta(s', a')}_{\text{best value later}}
+        \qquad \gamma = 0.99
+    \]
+    by minimizing the loss
+    \[
+        L(\theta) = \big(y - Q_\theta(s, a)\big)^2
+    \]
+
+    \pdfpcnote{
+        - Q is a function, approximated by a neural network: input = state (18 numbers), output = one value per action (3)
+        - the target y uses the network's own estimate of the next state, so Q learns from itself step by step
+        - y is treated as a constant (no gradient through it); in code we use the Huber loss instead of the square, it is less sensitive to large errors
+        - transitions come from a replay buffer, random batches of 64
+        - epsilon-greedy: with probability epsilon take a random action instead of argmax, to explore
+    }
+\end{frame}
+
+\begin{frame}{DQN}
+    \begin{columns}[T]
+        \begin{column}{0.55\textwidth}
+            \textbf{Setup}
+            \begin{itemize}
+                \item MLP $18 \to 128 \to 128 \to 3$, Double DQN with a target network
+                \item inputs: speed, angular velocity, tilt, gear, \textbf{angle to the track}, distance from the centerline, next two corners (side, distance)
+                \item actions: full gas, steer left / straight / right
+                \item reward: progress along the centerline
+                \item episode ends after 2\,s without progress or at 24\,s
+                \item 4 TMNF instances collect in parallel, replay buffer 100k, $\varepsilon$: $0.9 \to 0.05$
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.45\textwidth}
+            \textbf{A01, 1 hour of training}
+            \vspace{2mm}
+
+            \small
+            \begin{tabular}{lr}
+                \toprule
+                                     & progress \\
+                \midrule
+                no angle to the track & 18\,\%   \\
+                angle to the track    & 68\,\%   \\
+                best, no randomness   & 84\,\%   \\
+                \bottomrule
+            \end{tabular}
+
+            \vspace{1mm}
+            {\footnotesize progress = share of the track covered in 24\,s}
+
+            \vspace{2mm}
+            \includegraphics[width=\linewidth,height=0.38\textheight,keepaspectratio]{img/training_loss.png}
+        \end{column}
+    \end{columns}
+    \pdfpcnote{
+        - progress = share of the centerline covered, averaged over the last 20 training iterations
+        - without the angle the car could not tell "going back to the middle" from "heading into the wall", it stopped at the first corner
+        - the 24 s limit is below the author time (24.54 s), so the car cannot finish yet
+        - the loss grows: the car keeps reaching new parts of the track and the expected returns grow, so the targets y move; in DQN the loss does not measure how well it drives
+    }
+\end{frame}
+
+\begin{frame}{DQN -- a drive on A01}
+    \centering
+    \movie[width=0.85\linewidth,height=0.478\linewidth,autostart]{\includegraphics[width=0.85\linewidth]{img/dqn_a01_poster.jpg}}{img/dqn_a01.mp4}
+
+    {\small best checkpoint (iteration 115, 1 hour of training), no randomness: 85\,\% of the track in 24\,s}
+    \pdfpcnote{
+        - the video plays in pdfpc; in a plain PDF viewer only the still frame is shown
+        - the car drives with full gas all the time, the network only steers
+        - it stops at 24 s, below the author time, so it does not reach the finish yet
+    }
+\end{frame}
+
+\section{Future plans}
+
+\begin{frame}{Future plans}
+    \begin{itemize}
+        \item Debugging of the NEAT algorithm
+        \item Making DQN complete the A01-White
+        \item While above, fine-tune and check different reward functions
+        \item Refactor the code to use RAII
+    \end{itemize}
+    \pdfpcnote{
+        - ad. reward functions: add some values like centerline distance to help guide the bot throughout the map, then introduce reward for speed, etc...
+    }
+\end{frame}
+
+\begin{frame}[plain]
+    \centering
+    \Huge Thank you!
+    
+    \vspace{6mm}
+    \includegraphics[keepaspectratio]{img/car.png}
+\end{frame}
+
+\end{document}
