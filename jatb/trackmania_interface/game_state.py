@@ -1,38 +1,64 @@
 import math
 
+POS_MIN, POS_MAX = 0.0, 1300.0
+SPEED_MAX = 277.8
+ORIENT_MAX = 1.0
+HEADING_MAX = 1.0
+TURN_RATE_MAX = 1.0
+ANG_VEL_MAX = 100.0
+GEAR_MIN, GEAR_MAX = 0, 5
+DIST_MAX = 1850.0
+CORNER_DIR_MIN, CORNER_DIR_MAX = -1.0, 1.0
+
+# TODO move both to utils if needed elsewhere
+def clamp_and_normalize_float(min: float, max: float, val: float) -> float:
+    if val < min:
+        val = min
+    elif val > max:
+        val = max
+    return (val - min) / (max - min)
+
+def clamp_and_normalize_vec3(min: float, max: float, val: tuple[float, float, float]) -> tuple[float, float, float]:
+    x, y, z = val
+    return (clamp_and_normalize_float(min, max, x),
+            clamp_and_normalize_float(min, max, y),
+            clamp_and_normalize_float(min, max, z))
+
 class GameState:
     """
         class to represetn all relevant game state informations.
-        * position - x, y, z: float
-        * velocity - x, y, z: [?, ?]
-        * current_local_speed - x, y, z: [?, ?]
-        * orientation_forward - x, y, z: [-1, 1] #TODO chyba to -1, 1
-        * orientation_up - x, y, z: [-1, 1]
-        * angular velocity x, y, z: [?, ?]
-        * gear: [1..5]
-        * turning rate: [-65536, 65536]
-        * orientation_track - x, y, z: [-1, 1]
-        * heading_track - sin, cos: [-1, 1]
-        * centerline lateral distance: [?, ?]
-        * centerline vertical distance: [?, ?]
-        * distance to next corner: [?, ?]
-        * distance between next corner and next next corner: [?, ?]
-        * next corner direction: [?, ?]
-        * next next corner direction: [?, ?]
-        * is_finished - bool 
-        * progress: [0, 1]
+        * position - x, y, z: [0, 1300] float
+        * velocity - x, y, z: [-277.8, 277.8] float # value comes from TMInterface's MaxLinearSpeed, on White maps |max| is about 150 from testing
+        * current_local_speed - x, y, z: [-277.8, 277.8] float # as above, speed relative to the car's orientation, but delayed by a tick
+        * orientation_forward - x, y, z: [-1, 1] float
+        * orientation_up - x, y, z: [-1, 1] float
+        * angular velocity x, y, z: [-100, 100] float # value comes from TMInterface's AngularVelocityLimit, |ang_vel| didn't exceed 10 in testing - normalize to it, avg. is much lower
+        * gear: [0..5] int # 0 when reversing, there's also (skipped) RearGear
+        * turning rate: [-1, 1] float
+        * orientation_track - x, y, z: [-1, 1] float
+        * heading_track - sin, cos: [-1, 1] float
+        * centerline lateral distance: [-1850, 1850]
+        * centerline vertical distance: [-1850, 1850] # not implemented yet
+        * distance to next corner: [0, 1850] float
+        * distance between next corner and next next corner: [0, 1850] float
+        * next corner direction: {-1, 0, 1}
+        * next next corner direction: {-1, 0, 1}
+        * is_finished - bool
+        * progress: [0, 1] float
     """
-    
+
     def __init__(self):
         self.__position: tuple[float, float, float] = (0.0, 0.0, 0.0)
         self.__velocity: tuple[float, float, float] = (0.0, 0.0, 0.0)
         self.__current_local_speed: tuple[float, float, float] = (0.0, 0.0, 0.0)
         self.__rotation: tuple[float, float, float] = (0.0, 0.0, 0.0)
         self.__orientation_forward: tuple[float, float, float] = (0.0, 0.0, 0.0)
+        self.__orientation_forward_raw: tuple[float, float, float] = (0.0, 0.0, 0.0)
         self.__orientation_up: tuple[float, float, float] = (0.0, 0.0, 0.0)
         self.__orientation_track: tuple[float, float, float] = (0.0, 0.0, 0.0)
+        self.__orientation_track_raw: tuple[float, float, float] = (0.0, 0.0, 0.0)
         self.__angular_velocity: tuple[float, float, float] = (0.0, 0.0, 0.0)
-        self.__gear: int = 0
+        self.__gear: float = 0.0
         self.__turning_rate: float = 0.0
         self.__heading_track: tuple[float, float] = (0.0, 0.0)
         self.__centerline_lateral_distance: float = 0.0
@@ -48,7 +74,7 @@ class GameState:
     def _validate_vector3(value: tuple[float, float, float]) -> None:
         if not isinstance(value, tuple) or len(value) != 3:
             raise ValueError("Expected a tuple containing exactly 3 values")
-        
+
     # is_finished
     def set_is_finished(self, value: bool) -> None:
         self.__is_finished = value
@@ -57,18 +83,22 @@ class GameState:
         return self.__is_finished
 
     # position
+    @staticmethod
+    def __normalize_position(value: tuple[float, float, float]) -> tuple[float, float, float]:
+        return clamp_and_normalize_vec3(POS_MIN, POS_MAX, value)
+
     def set_position(self, value: tuple[float, float, float]) -> None:
         self._validate_vector3(value)
-        self.__position = value
+        self.__position = GameState.__normalize_position(value)
 
     def get_position(self) -> tuple[float, float, float]:
         return self.__position
 
-    # velocity 
-    @staticmethod  
+    # velocity
+    @staticmethod
     def __normalize_velocity(value: tuple[float, float, float]) -> tuple[float, float, float]:
-        return value # TODO 
-    
+        return clamp_and_normalize_vec3(-SPEED_MAX, SPEED_MAX, value)
+
     def set_velocity(self, value: tuple[float, float, float]) -> None:
         self._validate_vector3(value)
         self.__velocity = GameState.__normalize_velocity(value)
@@ -79,7 +109,7 @@ class GameState:
     # current local speed
     @staticmethod
     def __normalize_current_local_speed(value: tuple[float, float, float]) -> tuple[float, float, float]:
-        return value # TODO
+        return clamp_and_normalize_vec3(-SPEED_MAX, SPEED_MAX, value)
 
     def set_current_local_speed(self, value: tuple[float, float, float]) -> None:
         self._validate_vector3(value)
@@ -91,24 +121,25 @@ class GameState:
     # rotation
     @staticmethod
     def __normalize_rotation(value: tuple[float, float, float]) -> tuple[float, float, float]:
-        return value # TODO 
-    
+        return value # TODO
+
     def set_rotation(self, value: tuple[float, float, float]) -> None:
         self._validate_vector3(value)
         self.__rotation = GameState.__normalize_rotation(value)
-    
+
     def get_rotation(self) -> tuple[float, float, float]:
         return self.__rotation
 
     # orientation forward
     @staticmethod
     def __normalize_orientation_forward(value: tuple[float, float, float]) -> tuple[float, float, float]:
-        return value # TODO
+        return clamp_and_normalize_vec3(-ORIENT_MAX, ORIENT_MAX, value)
 
     def set_orientation_forward(self, value: tuple[float, float, float]) -> None:
         self._validate_vector3(value)
+        self.__orientation_forward_raw = value
         self.__orientation_forward = GameState.__normalize_orientation_forward(value)
-        self.__update_heading_track()        
+        self.__update_heading_track()
 
     def get_orientation_forward(self) -> tuple[float, float, float]:
         return self.__orientation_forward
@@ -116,7 +147,7 @@ class GameState:
     # orientation up
     @staticmethod
     def __normalize_orientation_up(value: tuple[float, float, float]) -> tuple[float, float, float]:
-        return value # TODO
+        return clamp_and_normalize_vec3(-ORIENT_MAX, ORIENT_MAX, value)
 
     def set_orientation_up(self, value: tuple[float, float, float]) -> None:
         self._validate_vector3(value)
@@ -128,10 +159,11 @@ class GameState:
     # orientation track
     @staticmethod
     def __normalize_orientation_track(value: tuple[float, float, float]) -> tuple[float, float, float]:
-        return value # TODO
+        return clamp_and_normalize_vec3(-ORIENT_MAX, ORIENT_MAX, value)
 
     def set_orientation_track(self, value: tuple[float, float, float]) -> None:
         self._validate_vector3(value)
+        self.__orientation_track_raw = value
         self.__orientation_track = GameState.__normalize_orientation_track(value)
         self.__update_heading_track()
 
@@ -141,7 +173,7 @@ class GameState:
     # angular velocity
     @staticmethod
     def __normalize_angular_velocity(value: tuple[float, float, float]) -> tuple[float, float, float]:
-        return value # TODO
+        return clamp_and_normalize_vec3(-ANG_VEL_MAX, ANG_VEL_MAX, value)
 
     def set_angular_velocity(self, value: tuple[float, float, float]) -> None:
         self._validate_vector3(value)
@@ -152,19 +184,19 @@ class GameState:
 
     # gear
     @staticmethod
-    def __normalize_gear(value: int) -> int:
-        return value # TODO
+    def __normalize_gear(value: int) -> float:
+        return clamp_and_normalize_float(GEAR_MIN, GEAR_MAX, value)
 
     def set_gear(self, value: int) -> None:
         self.__gear = GameState.__normalize_gear(value)
 
-    def get_gear(self) -> int:
+    def get_gear(self) -> float:
         return self.__gear
 
     # turning rate
     @staticmethod
     def __normalize_turning_rate(value: float) -> float:
-        return value # TODO
+        return clamp_and_normalize_float(-TURN_RATE_MAX, TURN_RATE_MAX, value)
 
     def set_turning_rate(self, value: float) -> None:
         self.__turning_rate = GameState.__normalize_turning_rate(value)
@@ -175,29 +207,30 @@ class GameState:
     # heading track
     @staticmethod
     def __normalize_heading_track(value: tuple[float, float]) -> tuple[float, float]:
-        return ((value[0] + 1.0) / 2.0, (value[1] + 1.0) / 2.0)
+        return (clamp_and_normalize_float(-HEADING_MAX, HEADING_MAX, value[0]),
+                clamp_and_normalize_float(-HEADING_MAX, HEADING_MAX, value[1]))
 
     def __update_heading_track(self) -> None:
-        (forward_x, _, forward_z) = self.get_orientation_forward()
-        (track_x, _, track_z) = self.get_orientation_track()
-        
+        (forward_x, _, forward_z) = self.__orientation_forward_raw
+        (track_x, _, track_z) = self.__orientation_track_raw
+
         f = (forward_x, forward_z)
         t = (track_x, track_z)
-        
+
         f_dist = math.hypot(f[0], f[1])
         t_dist = math.hypot(t[0], t[1])
-        
+
         if f_dist < 1e-6 or t_dist < 1e-6:
             self.__heading_track = (0.0, 1.0)
         else:
-            fx, fz = f[0] / f_dist, f[1] / f_dist 
-            tx, tz = t[0] / t_dist, t[1] / t_dist 
-            
-            cos = fx * tx + fz * tz 
-            sin = fx * tz - fz * tx 
+            fx, fz = f[0] / f_dist, f[1] / f_dist
+            tx, tz = t[0] / t_dist, t[1] / t_dist
+
+            cos = fx * tx + fz * tz
+            sin = fx * tz - fz * tx
 
             self.__heading_track = (sin, cos)
-            
+
         self.__heading_track = GameState.__normalize_heading_track(self.__heading_track)
 
     def get_heading_track(self) -> tuple[float, float]:
@@ -206,7 +239,7 @@ class GameState:
     # centerline lateral distance
     @staticmethod
     def __normalize_centerline_lateral_distance(value: float) -> float:
-        return value # TODO
+        return clamp_and_normalize_float(-DIST_MAX, DIST_MAX, value)
 
     def set_centerline_lateral_distance(self, value: float) -> None:
         self.__centerline_lateral_distance = GameState.__normalize_centerline_lateral_distance(value)
@@ -217,7 +250,7 @@ class GameState:
     # centerline vertical distance
     @staticmethod
     def __normalize_centerline_vertical_distance(value: float) -> float:
-        return value # TODO
+        return clamp_and_normalize_float(-DIST_MAX, DIST_MAX, value)
 
     def set_centerline_vertical_distance(self, value: float) -> None:
         self.__centerline_vertical_distance = GameState.__normalize_centerline_vertical_distance(value)
@@ -228,7 +261,7 @@ class GameState:
     # distance to next corner
     @staticmethod
     def __normalize_distance_to_next_corner(value: float) -> float:
-        return value # TODO
+        return clamp_and_normalize_float(0.0, DIST_MAX, value)
 
     def set_distance_to_next_corner(self, value: float) -> None:
         self.__distance_to_next_corner = GameState.__normalize_distance_to_next_corner(value)
@@ -239,7 +272,7 @@ class GameState:
     # distance between next corners
     @staticmethod
     def __normalize_distance_between_next_corners(value: float) -> float:
-        return value # TODO
+        return clamp_and_normalize_float(0.0, DIST_MAX, value)
 
     def set_distance_between_next_corners(self, value: float) -> None:
         self.__distance_between_next_corners = GameState.__normalize_distance_between_next_corners(value)
@@ -250,7 +283,8 @@ class GameState:
     # next corner direction
     @staticmethod
     def __normalize_next_corner_direction(value: float) -> float:
-        return value # TODO
+        # TODO do we want this?
+        return clamp_and_normalize_float(CORNER_DIR_MIN, CORNER_DIR_MAX, value)
 
     def set_next_corner_direction(self, value: float) -> None:
         self.__next_corner_direction = GameState.__normalize_next_corner_direction(value)
@@ -261,7 +295,8 @@ class GameState:
     # next next corner direction
     @staticmethod
     def __normalize_next_next_corner_direction(value: float) -> float:
-        return value # TODO
+        # TODO do we want this?
+        return clamp_and_normalize_float(CORNER_DIR_MIN, CORNER_DIR_MAX, value)
 
     def set_next_next_corner_direction(self, value: float) -> None:
         self.__next_next_corner_direction = GameState.__normalize_next_next_corner_direction(value)
@@ -272,8 +307,7 @@ class GameState:
     # progress
     @staticmethod
     def __normalize_progress(value: float) -> float:
-        return 0.0 if value < 0.0 else \
-               1.0 if value > 1.0 else value
+        return clamp_and_normalize_float(0.0, 1.0, value)
 
     def set_progress(self, value: float) -> None:
         self.__progress = self.__normalize_progress(value)
