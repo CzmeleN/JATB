@@ -5,6 +5,7 @@ import ctypes as C
 import sys
 import threading
 import numpy as np
+import numpy.typing as npt
 import csv
 from jatb.utils import Vec3, vec3_to_tuple
 from collections.abc import Callable
@@ -72,8 +73,7 @@ def _frame_to_list(f: RecvFrame) -> list:
         f.gear, f.turning_rate,
     ]
 
-# TODO: add a correct return type
-def _get_orientations(f: RecvFrame):
+def _get_orientations(f: RecvFrame) -> tuple[npt.NDArray[np.float32], npt.NDArray[np.float32]]:
     R = np.stack([np.array([r.x, r.y, r.z], dtype=np.float32) for r in f.rotation])
     forward, up = R[:, 2], R[:, 1]
     return forward, up
