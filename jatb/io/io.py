@@ -1,7 +1,3 @@
-from warnings import warn
-
-from jatb.utils.tag_info import MAX_DISTANCE
-
 from . import IInputHandler, IOutputHandler
 from jatb.trackmania_interface import CommManager, GameState, MapDataProvider, RecvFrame
 from jatb.utils import vec3_to_tuple, Side, MAX_DISTANCE
