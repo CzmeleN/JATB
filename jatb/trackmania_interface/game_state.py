@@ -2,7 +2,9 @@ import math
 
 POS_MIN, POS_MAX = 0.0, 1300.0
 SPEED_MAX = 277.8
-UNIT_MAX = 1.0
+ORIENT_MAX = 1.0
+HEADING_MAX = 1.0
+TURN_RATE_MAX = 1.0
 ANG_VEL_MAX = 100.0
 GEAR_MIN, GEAR_MAX = 0, 5
 DIST_MAX = 1850.0
@@ -44,7 +46,7 @@ class GameState:
         * is_finished - bool
         * progress: [0, 1] float
     """
-    
+
     def __init__(self):
         self.__position: tuple[float, float, float] = (0.0, 0.0, 0.0)
         self.__velocity: tuple[float, float, float] = (0.0, 0.0, 0.0)
@@ -56,7 +58,7 @@ class GameState:
         self.__orientation_track: tuple[float, float, float] = (0.0, 0.0, 0.0)
         self.__orientation_track_raw: tuple[float, float, float] = (0.0, 0.0, 0.0)
         self.__angular_velocity: tuple[float, float, float] = (0.0, 0.0, 0.0)
-        self.__gear: int = 0
+        self.__gear: float = 0.0
         self.__turning_rate: float = 0.0
         self.__heading_track: tuple[float, float] = (0.0, 0.0)
         self.__centerline_lateral_distance: float = 0.0
@@ -119,19 +121,19 @@ class GameState:
     # rotation
     @staticmethod
     def __normalize_rotation(value: tuple[float, float, float]) -> tuple[float, float, float]:
-        return value # TODO 
-    
+        return value # TODO
+
     def set_rotation(self, value: tuple[float, float, float]) -> None:
         self._validate_vector3(value)
         self.__rotation = GameState.__normalize_rotation(value)
-    
+
     def get_rotation(self) -> tuple[float, float, float]:
         return self.__rotation
 
     # orientation forward
     @staticmethod
     def __normalize_orientation_forward(value: tuple[float, float, float]) -> tuple[float, float, float]:
-        return clamp_and_normalize_vec3(-UNIT_MAX, UNIT_MAX, value)
+        return clamp_and_normalize_vec3(-ORIENT_MAX, ORIENT_MAX, value)
 
     def set_orientation_forward(self, value: tuple[float, float, float]) -> None:
         self._validate_vector3(value)
@@ -145,7 +147,7 @@ class GameState:
     # orientation up
     @staticmethod
     def __normalize_orientation_up(value: tuple[float, float, float]) -> tuple[float, float, float]:
-        return clamp_and_normalize_vec3(-UNIT_MAX, UNIT_MAX, value)
+        return clamp_and_normalize_vec3(-ORIENT_MAX, ORIENT_MAX, value)
 
     def set_orientation_up(self, value: tuple[float, float, float]) -> None:
         self._validate_vector3(value)
@@ -157,7 +159,7 @@ class GameState:
     # orientation track
     @staticmethod
     def __normalize_orientation_track(value: tuple[float, float, float]) -> tuple[float, float, float]:
-        return clamp_and_normalize_vec3(-UNIT_MAX, UNIT_MAX, value)
+        return clamp_and_normalize_vec3(-ORIENT_MAX, ORIENT_MAX, value)
 
     def set_orientation_track(self, value: tuple[float, float, float]) -> None:
         self._validate_vector3(value)
@@ -182,21 +184,19 @@ class GameState:
 
     # gear
     @staticmethod
-    def __normalize_gear(value: int) -> int:
-        # TODO check whether we want it as int or a normalized float
-        return (GEAR_MIN if value < GEAR_MIN else
-                GEAR_MAX if value > GEAR_MAX else value)
+    def __normalize_gear(value: int) -> float:
+        return clamp_and_normalize_float(GEAR_MIN, GEAR_MAX, value)
 
     def set_gear(self, value: int) -> None:
         self.__gear = GameState.__normalize_gear(value)
 
-    def get_gear(self) -> int:
+    def get_gear(self) -> float:
         return self.__gear
 
     # turning rate
     @staticmethod
     def __normalize_turning_rate(value: float) -> float:
-        return clamp_and_normalize_float(-UNIT_MAX, UNIT_MAX, value)
+        return clamp_and_normalize_float(-TURN_RATE_MAX, TURN_RATE_MAX, value)
 
     def set_turning_rate(self, value: float) -> None:
         self.__turning_rate = GameState.__normalize_turning_rate(value)
@@ -207,8 +207,8 @@ class GameState:
     # heading track
     @staticmethod
     def __normalize_heading_track(value: tuple[float, float]) -> tuple[float, float]:
-        return (clamp_and_normalize_float(-UNIT_MAX, UNIT_MAX, value[0]),
-                clamp_and_normalize_float(-UNIT_MAX, UNIT_MAX, value[1]))
+        return (clamp_and_normalize_float(-HEADING_MAX, HEADING_MAX, value[0]),
+                clamp_and_normalize_float(-HEADING_MAX, HEADING_MAX, value[1]))
 
     def __update_heading_track(self) -> None:
         (forward_x, _, forward_z) = self.__orientation_forward_raw
@@ -223,11 +223,11 @@ class GameState:
         if f_dist < 1e-6 or t_dist < 1e-6:
             self.__heading_track = (0.0, 1.0)
         else:
-            fx, fz = f[0] / f_dist, f[1] / f_dist 
-            tx, tz = t[0] / t_dist, t[1] / t_dist 
+            fx, fz = f[0] / f_dist, f[1] / f_dist
+            tx, tz = t[0] / t_dist, t[1] / t_dist
 
-            cos = fx * tx + fz * tz 
-            sin = fx * tz - fz * tx 
+            cos = fx * tx + fz * tz
+            sin = fx * tz - fz * tx
 
             self.__heading_track = (sin, cos)
 
