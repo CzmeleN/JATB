@@ -74,6 +74,7 @@ class Io:
         dist, progress, race_time = self._map_data_provider.query(x, z)
         game_state.set_centerline_lateral_distance(dist)
         game_state.set_progress(progress)
+        game_state.set_track_distance_m(progress * self._map_data_provider.length)
         dx, dz = self._map_data_provider.track_direction(x, z)
         game_state.set_orientation_track((dx, 0.0, dz))
 

@@ -7,7 +7,7 @@ HEADING_MAX = 1.0
 TURN_RATE_MAX = 1.0
 ANG_VEL_MAX = 5.0
 GEAR_MIN, GEAR_MAX = 0, 5
-LATERAL_DIST_MAX = 20.0
+LATERAL_DIST_MAX = 25.0
 CORNER_DIST_MAX = 400.0
 CORNER_DIR_MIN, CORNER_DIR_MAX = -1.0, 1.0
 
@@ -71,6 +71,8 @@ class GameState:
         self.__next_next_corner_direction: float = 0.0
         self.__is_finished: bool = False
         self.__progress: float = 0.0
+        self.__centerline_lateral_distance_m: float = 0.0
+        self.__track_distance_m: float = 0.0
 
     @staticmethod
     def _validate_vector3(value: tuple[float, float, float]) -> None:
@@ -248,10 +250,14 @@ class GameState:
         return clamp_and_normalize_float(-LATERAL_DIST_MAX, LATERAL_DIST_MAX, value)
 
     def set_centerline_lateral_distance(self, value: float) -> None:
+        self.__centerline_lateral_distance_m = value
         self.__centerline_lateral_distance = GameState.__normalize_centerline_lateral_distance(value)
 
     def get_centerline_lateral_distance(self) -> float:
         return self.__centerline_lateral_distance
+
+    def get_centerline_lateral_distance_m(self) -> float:
+        return self.__centerline_lateral_distance_m
 
     # centerline vertical distance
     @staticmethod
@@ -289,7 +295,6 @@ class GameState:
     # next corner direction
     @staticmethod
     def __normalize_next_corner_direction(value: float) -> float:
-        # TODO do we want this?
         return clamp_and_normalize_float(CORNER_DIR_MIN, CORNER_DIR_MAX, value)
 
     def set_next_corner_direction(self, value: float) -> None:
@@ -301,7 +306,6 @@ class GameState:
     # next next corner direction
     @staticmethod
     def __normalize_next_next_corner_direction(value: float) -> float:
-        # TODO do we want this?
         return clamp_and_normalize_float(CORNER_DIR_MIN, CORNER_DIR_MAX, value)
 
     def set_next_next_corner_direction(self, value: float) -> None:
@@ -320,3 +324,10 @@ class GameState:
 
     def get_progress(self) -> float:
         return self.__progress
+
+    # track distance
+    def set_track_distance_m(self, value: float) -> None:
+        self.__track_distance_m = value
+
+    def get_track_distance_m(self) -> float:
+        return self.__track_distance_m
