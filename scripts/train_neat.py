@@ -19,7 +19,7 @@ DEFAULT_PORT = 8450
 NUM_INSTANCES = 6
 MAP_NAME = "White/A01-Race.Challenge.Gbx"
 MAPS_DIR = Path(__file__).resolve().parents[1] / "jatb" / "maps"
-MAX_RACE_TIME_MS = 40_000
+MAX_RACE_TIME_MS = 45_000
 
 GAME_SETTINGS = (
     "set unfocused_fps_limit false",

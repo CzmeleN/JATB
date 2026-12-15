@@ -6,15 +6,15 @@ from jatb.trackmania_interface.game_state import SPEED_MAX
 class SpeedProgressRewardFunction(IRewardFunction):
     def __init__(self,
                  max_lateral_distance_m: float = 16.0,
-                 speed_weight: float = 1.0,
+                 speed_weight: float = 2.0,
                  reference_speed: float = 100.0,
-                 max_speed_ratio: float = 1.5,
-                 finish_bonus_m: float = 500.0) -> None:
+                 speed_exponent: float = 1.5,
+                 finish_bonus_m: float = 2500.0) -> None:
         self._max_lateral_distance_m = max_lateral_distance_m
         self._speed_weight = speed_weight
         self._reference_speed = reference_speed
-        self._max_speed_ratio = max_speed_ratio
         self._finish_bonus_m = finish_bonus_m
+        self._speed_exponent = speed_exponent
 
     def compute(self, prev_state: GameState, state: GameState) -> float:
         distance = state.get_track_distance_m() - prev_state.get_track_distance_m()
@@ -31,7 +31,7 @@ class SpeedProgressRewardFunction(IRewardFunction):
         return max(0.0, 1.0 - ratio ** 2)
 
     def _speed_factor(self, state: GameState) -> float:
-        speed_ratio = min(self._forward_speed(state) / self._reference_speed, self._max_speed_ratio)
+        speed_ratio = (self._forward_speed(state) / self._reference_speed) ** self._speed_exponent
         return 1.0 + self._speed_weight * speed_ratio
 
     @staticmethod
