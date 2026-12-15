@@ -1636,10 +1636,7 @@ files = [
 ]
 
 [package.dependencies]
-numpy = [
-    {version = ">=2.0.2", markers = "python_version < \"3.14\""},
-    {version = ">=2.3.3", markers = "python_version >= \"3.14\""},
-]
+numpy = {version = ">=2.0.2", markers = "python_version < \"3.14\""}
 python-dateutil = ">=2.9.0"
 tzdata = {version = "*", markers = "sys_platform == \"win32\" or sys_platform == \"emscripten\""}
 
@@ -2689,5 +2686,5 @@ files = [
 
 [metadata]
 lock-version = "2.1"
-python-versions = ">=3.12,<3.15"
-content-hash = "e26d53e35dd18626e8b87407625f48840e592a9095a8abbd51ec5aa81d5b5b3b"
+python-versions = ">=3.12,<3.13"
+content-hash = "f644118cd08641a3687ccef67316ba58344c38c9685b44d5bd4c671fc3179467"

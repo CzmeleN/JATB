@@ -3,6 +3,7 @@ from jatb.io.output_handler import IOutputHandler, OutputHandler0
 from jatb.io.input_handler import IInputHandler, InputHandler0
 from jatb.policy import IPolicy, RandomPolicy
 from jatb.scheduler import Scheduler
+from jatb.trackmania_interface.map_data_provider import MAPS_DIR, CENTERLINE_FILENAME, TAGS_FILENAME
 
 GAME_SETTINGS = (
     "set unfocused_fps_limit false",
@@ -23,6 +24,9 @@ def main() -> None:
                                      input_handler,
                                      output_handler,
                                      "White/A01-Race.Challenge.Gbx",
+                                     MAPS_DIR,
+                                     CENTERLINE_FILENAME,
+                                     TAGS_FILENAME,
                                      num_instances=NUM_INSTANCES,
                                      start_cmds=GAME_SETTINGS)
 

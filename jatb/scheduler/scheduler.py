@@ -1,13 +1,12 @@
 from pathlib import Path
 from queue import Queue
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 
 from jatb.policy import IPolicy
 from jatb.game import Game
 from jatb.game.reward_function import IRewardFunction
 from jatb.trackmania_interface import MapDataProvider
-from jatb.trackmania_interface.map_data_provider import MAPS_DIR
 from jatb.io import IInputHandler, IOutputHandler
 from .Ischeduler import IScheduler
 from .results import GameResult, Transition
@@ -23,9 +22,9 @@ class Scheduler(IScheduler):
                  input_handler: IInputHandler,
                  output_handler: IOutputHandler,
                  map_name: str,
-                 maps_dir: str | Path = MAPS_DIR,
-                 centerline_filename: str = "centerline.csv",
-                 tags_filename: str = "tags.csv",
+                 maps_dir: Path,
+                 centerline_filename: str,
+                 tags_filename: str,
                  num_instances: int = 1,
                  base_port: int = 8450,
                  max_race_time_ms: int = 10_000,
@@ -65,13 +64,14 @@ class Scheduler(IScheduler):
 
         return list(self._executor.map(self._run_on_free_instance, policies))
 
-    def collect_steps(self, policy: IPolicy, num_steps: int) -> list[Transition]:
+    def collect_steps(self, make_policy: Callable[[], IPolicy], num_steps: int) -> list[Transition]:
         self._launch()
 
         # TODO: optimize this temporary approach
         transitions: list[Transition] = []
         while len(transitions) < num_steps:
-            for episode in self._executor.map(self._collect_on_free_instance, [policy] * len(self._games)):
+            policies = [make_policy() for _ in self._games]
+            for episode in self._executor.map(self._collect_episode, self._games, policies):
                 transitions.extend(episode)
 
         return transitions
@@ -122,18 +122,9 @@ class Scheduler(IScheduler):
 
         return GameResult(total_reward, steps, reached_finish)
 
-    def _collect_on_free_instance(self, policy: IPolicy) -> list[Transition]:
-        game = self._free_instances.get()
-
-        try:
-            return self._collect_episode(game, policy)
-        finally:
-            self._free_instances.put(game)
-
     @staticmethod
     def _collect_episode(game: Game, policy: IPolicy) -> list[Transition]:
         game.reset()
-        policy = policy.for_episode()
         transitions: list[Transition] = []
         state = game.get_observations()
 

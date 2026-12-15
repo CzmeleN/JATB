@@ -28,7 +28,7 @@ class DQNTrainer(ITrainer):
         with self._init_wandb() or nullcontext() as run:
             for iteration in range(self.start_iteration, self.config.num_iterations):
                 self.agent.policy.steps_done = self.total_steps
-                transitions = self.scheduler.collect_steps(self.agent.policy, num_steps=self.config.steps_per_collect)
+                transitions = self.scheduler.collect_steps(self.agent.policy.for_episode, num_steps=self.config.steps_per_collect)
                 self.replay_buffer.extend(transitions)
                 self.total_steps += len(transitions)
 

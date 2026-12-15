@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from jatb.policy import IPolicy
 from .results import GameResult, Transition
 
@@ -12,9 +12,10 @@ class IScheduler(ABC):
     @abstractmethod
     def collect_steps(
         self,
-        policy: IPolicy,
+        make_policy: Callable[[], IPolicy],
         num_steps: int,
     ) -> list[Transition]: ...
+        # make_policy is called once per episode
     
     @abstractmethod
     def get_input_size(self) -> int: ... 

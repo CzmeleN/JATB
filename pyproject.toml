@@ -8,7 +8,7 @@ authors = [
     {name = "Stanisław Burdzicki"}
 ]
 readme = "README.md"
-requires-python = ">=3.12,<3.15"
+requires-python = ">=3.12,<3.13"
 dependencies = [
     "numpy (<2.5)",
     "matplotlib (>=3.11.2,<4.0.0)",

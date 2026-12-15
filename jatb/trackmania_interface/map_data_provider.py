@@ -15,15 +15,17 @@ Z_COLNAME = "pos_z"
 EPSILON = 1e-6
 TRACK_DIRECTION_SPAN = 10  # centerline points (10 ms apart) on each side
 MAPS_DIR = Path(__file__).parents[1] / "maps"
+CENTERLINE_FILENAME = "centerline.csv"
+TAGS_FILENAME = "tags.csv"
 
 FloatArr = npt.NDArray[np.float64]
 IntArr = npt.NDArray[np.int64]
 
 
 class MapDataProvider():
-    def __init__(self, map_name: str, maps_dir: str | Path, centerline_filename: str, tags_filename: str):
+    def __init__(self, map_name: str, maps_dir: Path, centerline_filename: str, tags_filename: str):
         self.map_name = map_name
-        map_dir = Path(maps_dir) / map_name
+        map_dir = maps_dir / map_name
 
         df = pd.read_csv(map_dir / centerline_filename,
                          usecols=[RACE_TIME_COLNAME, X_COLNAME, Z_COLNAME])
