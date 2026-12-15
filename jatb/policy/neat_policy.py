@@ -1,7 +1,7 @@
 import math
 from collections import deque
 from collections.abc import Sequence
-from jatb.neat import Genome
+from jatb.neat import Genome, NodeType
 from .Ipolicy import IPolicy
 
 SIGMOID_STEEPNESS = 4.9
@@ -23,6 +23,17 @@ class NeatPolicy(IPolicy):
         source_ids = {*input_ids, bias_id}
         evaluation_order = self.__sort_topologically(G, self.G_inverted)
         self.evaluation_order = [node_id for node_id in evaluation_order if node_id not in source_ids]
+
+    @classmethod
+    def from_genome(cls, genome: Genome) -> "NeatPolicy":
+        nodes = genome.node_gene_by_node_id.values()
+        input_ids = sorted(n.id for n in nodes if n.type == NodeType.INPUT)
+        bias_id = next(n.id for n in nodes if n.type == NodeType.BIAS)
+        output_ids = sorted(n.id for n in nodes if n.type == NodeType.OUTPUT)
+        return cls(genome, input_ids, bias_id, output_ids)
+
+    def get_input_size(self) -> int:
+        return len(self.input_ids)
         
     @staticmethod
     def __create_graph(genome: Genome) -> dict[int, list[int]]:

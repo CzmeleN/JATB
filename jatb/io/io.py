@@ -61,19 +61,21 @@ class Io:
         game_state.set_position(vec3_to_tuple(frame.position))
         game_state.set_velocity(vec3_to_tuple(frame.velocity))
         game_state.set_current_local_speed(vec3_to_tuple(frame.current_local_speed))
-        game_state.set_orientation_up(vec3_to_tuple(frame.rotation[1]))
-        game_state.set_orientation_forward(vec3_to_tuple(frame.rotation[2]))
+        r = frame.rotation
+        game_state.set_orientation_up((r[0].y, r[1].y, r[2].y))
+        game_state.set_orientation_forward((r[0].z, r[1].z, r[2].z))
         game_state.set_angular_velocity(vec3_to_tuple(frame.angular_velocity))
         game_state.set_gear(frame.gear)
         game_state.set_turning_rate(frame.turning_rate)
         game_state.set_is_finished(bool(frame.race_finished))
-        print(f"id: {frame.frame_id}, time: {frame.race_time}, finished: {frame.race_finished}")
 
     def __update_inplace_game_state_based_on_map_data_provider(self, game_state: GameState) -> None:
-        x, y, z = game_state.get_position()
+        x, y, z = game_state.get_position_raw()
         dist, progress, race_time = self._map_data_provider.query(x, z)
         game_state.set_centerline_lateral_distance(dist)
         game_state.set_progress(progress)
+        dx, dz = self._map_data_provider.track_direction(x, z)
+        game_state.set_orientation_track((dx, 0.0, dz))
 
         next_tag = self._map_data_provider.try_get_next_tag(race_time)
         if next_tag is None:

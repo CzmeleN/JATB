@@ -2,6 +2,8 @@ from queue import Queue
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 
+from tqdm import tqdm
+
 from jatb.policy import IPolicy
 from jatb.game import Game
 from jatb.game.reward_function import IRewardFunction
@@ -57,7 +59,8 @@ class Scheduler(IScheduler):
     def run_games(self, policies: Sequence[IPolicy]) -> Sequence[GameResult]:
         self._launch()
 
-        return list(self._executor.map(self._run_on_free_instance, policies))
+        return list(tqdm(self._executor.map(self._run_on_free_instance, policies),
+                         total=len(policies), desc="games", leave=False))
 
     def collect_steps(self, policy: IPolicy, num_steps: int) -> list[Transition]:
         # TODO fill after/while implementing DQN

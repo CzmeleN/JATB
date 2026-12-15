@@ -1,8 +1,25 @@
-from jatb.game.reward_function import IRewardFunction, ProgressRewardFunction
-from jatb.io.output_handler import IOutputHandler, OutputHandler0
+"""
+    Usage: poetry run python -m jatb
+        <name of file to load the best individual from>
+        [port]
+        [game speed]
+"""
+
+import sys
+from pathlib import Path
+
+from jatb.game.reward_function import IRewardFunction, SpeedProgressRewardFunction
 from jatb.io.input_handler import IInputHandler, InputHandler0
-from jatb.policy import IPolicy, RandomPolicy
+from jatb.io.output_handler import IOutputHandler, OutputHandler0
+from jatb.policy import NeatPolicy
 from jatb.scheduler import Scheduler
+from jatb.trainer import NeatTrainer
+
+DEFAULT_PORT = 8450
+DEFAULT_SPEED = 1.0
+MAP_NAME = "White/A01-Race.Challenge.Gbx"
+MAPS_DIR = Path(__file__).resolve().parent / "maps"
+MAX_RACE_TIME_MS = 40_000
 
 GAME_SETTINGS = (
     "set unfocused_fps_limit false",
@@ -11,42 +28,44 @@ GAME_SETTINGS = (
     "set autorewind false",
 )
 
-NUM_INSTANCES = 4
+def args_handler() -> tuple[str, int, float]:
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    load_path = sys.argv[1]
+    port = int(sys.argv[2]) if len(sys.argv) > 2 else DEFAULT_PORT
+    speed = float(sys.argv[3]) if len(sys.argv) > 3 else DEFAULT_SPEED
+    return load_path, port, speed
 
-def main() -> None:
-    reward_function: IRewardFunction = ProgressRewardFunction()
-    input_handler: IInputHandler = InputHandler0()
-    output_handler: IOutputHandler = OutputHandler0()
-    policy: IPolicy = RandomPolicy(output_handler.get_output_size())
-
-    scheduler: Scheduler = Scheduler(reward_function,
-                                     input_handler,
-                                     output_handler,
-                                     "White/A01-Race.Challenge.Gbx",
-                                     "maps",
-                                     "centerline.csv",
-                                     "tags.csv",
-                                     NUM_INSTANCES,
-                                     start_cmds=GAME_SETTINGS)
-
-    for epoch in range(10):
-        results = scheduler.run_games([policy for _ in range(NUM_INSTANCES)])
-        print(epoch, [r.total_reward for r in results])
-
-    scheduler.close_games()
-
-    # game.launch()
-    # while not game.is_finished:
-    #     print("next step")
-    #     observations: list[float] = game.get_observations()
-    #     # print("obs done",end='')
-    #     policy_output: list[float] = policy.predict(observations)
-    #     # print("predict done",end='')
-    #     step_result: StepResult = game.make_step(policy_output)
-    #     # print("result got")
-    #     sleep(0.25)
-    #
-    # print(game.is_finished)
+def load_policy(load_path: str, input_handler: IInputHandler) -> NeatPolicy:
+    policy = NeatPolicy.from_genome(NeatTrainer.load_best_genome(load_path))
+    if policy.get_input_size() != input_handler.get_input_size():
+        raise ValueError(f"the genome has {policy.get_input_size()} inputs, but the input handler provides "
+                         f"{input_handler.get_input_size()}; the save file comes from a different input layout")
+    return policy
 
 if __name__ == "__main__":
-    main()
+    load_path, port, speed = args_handler()
+
+    reward_function: IRewardFunction = SpeedProgressRewardFunction()
+    input_handler: IInputHandler = InputHandler0()
+    output_handler: IOutputHandler = OutputHandler0()
+    policy = load_policy(load_path, input_handler)
+
+    scheduler = Scheduler(reward_function,
+                          input_handler,
+                          output_handler,
+                          MAP_NAME,
+                          str(MAPS_DIR),
+                          "centerline.csv",
+                          "tags.csv",
+                          num_instances=1,
+                          base_port=port,
+                          max_race_time_ms=MAX_RACE_TIME_MS,
+                          start_cmds=(*GAME_SETTINGS, f"set speed {speed:g}"))
+
+    try:
+        result = scheduler.run_games([policy])[0]
+        print(f"reward: {result.total_reward:.3f}, steps: {result.steps}, "
+              f"finished: {'yes' if result.finished else 'no'}")
+    finally:
+        scheduler.close_games()

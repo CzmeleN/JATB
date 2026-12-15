@@ -17,10 +17,21 @@ class NeatTrainer(ITrainer):
             "genomes": [genome.to_dict() for genome in self.genomes],
             "best_fitness": self.best_fitness,
             "opt_best_genome": self.opt_best_genome.to_dict() if self.opt_best_genome is not None else None,
+            "compatibility_threshold": self.speciation.compatibility_threshold,
         }
         with open(self.save_path, "w") as f:
             json.dump(data, f)
-    
+
+    @staticmethod
+    def load_best_genome(path: str) -> Genome:
+        with open(path) as f:
+            data = json.load(f)
+
+        best_genome = data.get("opt_best_genome")
+        if best_genome is None:
+            raise ValueError(f"{path} doesn't contain opt_best_genome")
+        return Genome.from_dict(best_genome)
+
     def _try_load_training(self, continue_training: bool, load_path: str) -> None: 
         if not continue_training or not os.path.exists(load_path):
             return
@@ -35,6 +46,9 @@ class NeatTrainer(ITrainer):
         best_genome = data["opt_best_genome"]
         self.opt_best_genome = Genome.from_dict(best_genome) if best_genome is not None else None
         self._restore_node_ids()
+        threshold = data.get("compatibility_threshold")
+        if threshold is not None:
+            self.speciation.compatibility_threshold = threshold
 
     def _restore_node_ids(self) -> None:
         nodes = self.genomes[0].node_gene_by_node_id.values() 
@@ -109,9 +123,9 @@ class NeatTrainer(ITrainer):
         self.save_path: str = save_path
         self.opt_best_genome: Genome | None = None 
         self.best_fitness: float = -math.inf
+        self.speciation = Speciation()
         self._load_genomes(continue_training, load_path)
         
-        self.speciation = Speciation()
         self.reproducer = Reproducer(self.tracker)
     
     def train(self) -> None:

@@ -89,6 +89,7 @@ void Dispatch(int type, uint len) {
 
             if (sim.InRace) {
                 sim.SetInputState(InputType::Gas, Math::Clamp(gas, -65536, 65536));
+                sim.SetInputState(InputType::Up, gas < 0 ? 1 : 0);
             }
 
             break;

@@ -12,6 +12,8 @@ import subprocess
 VIRTUAL_DESKTOP_SIZE: str = "640x480"
 SIMULATION_ONE_STEP_TIME_MS: int = 50
 TMLOADER_PATH: Path = Path("~/tmnf/TMLoader/TMLoader.exe").expanduser()
+STUCK_WINDOW_MS: int = 2_000
+STUCK_MIN_PROGRESS: float = 0.004
 
 @dataclass
 class StepResult: 
@@ -46,6 +48,9 @@ class Game:
         self.show_dxvk_hud = show_dxvk_hud
         self._tm_process = None
         self.port = port
+        self._best_progress: float = 0.0
+        self._best_progress_time_ms: int = 0
+        self.is_stuck: bool = False
 
     def get_observations(self) -> list[float]:
         return self.io.get_input(self.prev_game_state)
@@ -56,6 +61,16 @@ class Game:
         self.current_race_time_ms = 0
         self.prev_game_state = GameState()
         self.is_finished = False
+        self._best_progress = 0.0
+        self._best_progress_time_ms = 0
+        self.is_stuck = False
+
+    def __update_stuck(self, progress: float) -> bool:
+        if progress > self._best_progress + STUCK_MIN_PROGRESS:
+            self._best_progress = progress
+            self._best_progress_time_ms = self.current_race_time_ms
+            return False
+        return self.current_race_time_ms - self._best_progress_time_ms > STUCK_WINDOW_MS
 
     def make_step(self, policy_output: list[float]) -> StepResult:
         self.io.send_output_to_the_game(policy_output)
@@ -64,12 +79,13 @@ class Game:
         self.current_race_time_ms = self.io.get_race_time()
         last_step_observation: list[float] = self.io.get_input(new_state)
         reward = self.reward_function.compute(self.prev_game_state, new_state)
-        self.is_finished = new_state.get_is_finished() or self.current_race_time_ms > self.max_race_time_ms
-        print(f"finished: {self.is_finished}, curr: {self.current_race_time_ms} / {self.max_race_time_ms}")
 
-        self.prev_game_state = new_state 
-        self.current_race_time_ms += SIMULATION_ONE_STEP_TIME_MS
+        self.is_stuck = self.__update_stuck(new_state.get_progress())
+        self.is_finished = (new_state.get_is_finished()
+                            or self.current_race_time_ms > self.max_race_time_ms
+                            or self.is_stuck)
 
+        self.prev_game_state = new_state
         return StepResult(last_step_observation, reward, self.is_finished)
 
     def __launch_trackmania(self) -> None:
