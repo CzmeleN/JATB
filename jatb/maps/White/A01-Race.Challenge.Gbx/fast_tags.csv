@@ -1,0 +1,13 @@
+race_time,tag
+1800,right_turn_start
+2400,right_turn_end
+4100,left_turn_start
+4700,left_turn_end
+5800,left_turn_start
+6300,left_turn_end
+6900,right_turn_start
+7400,right_turn_end
+11700,left_turn_start
+13670,left_turn_end
+15470,left_turn_start
+18510,left_turn_end
