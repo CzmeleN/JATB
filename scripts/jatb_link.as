@@ -37,6 +37,7 @@ int frameId = 0;
 int pendingType = -1; // waiting for header
 uint pendingLen = 0;
 array<string> commQueue;
+bool raceFinished = false;
 
 Net::Socket@ server = null;
 Net::Socket@ client = null;
@@ -47,6 +48,13 @@ uint16 PORT;
 void ResetConnState() {
     pendingType = -1;
     pendingLen = 0;
+}
+
+void OnCheckpointCountChanged(SimulationManager@ sim, int current, int target) {
+    if (current == target) {
+        raceFinished = true;
+        sim.PreventSimulationFinish();
+    }
 }
 
 void HandleMessages() {
@@ -151,6 +159,10 @@ void OnRunStep(SimulationManager@ sim) {
         return;
     }
 
+    if (sim.RaceTime <= 0) {
+        raceFinished = false;
+    }
+
     HandleMessages();
 
     auto@ dyna = sim.Dyna;
@@ -160,7 +172,7 @@ void OnRunStep(SimulationManager@ sim) {
 
     bool ok = client.Write(frameId);
     ok = ok && client.Write(int(sim.RaceTime));
-    ok = ok && client.Write(int((sim.PlayerInfo.RaceFinished || sim.TickTime > sim.RaceTime) ? 1 : 0));
+    ok = ok && client.Write(int((raceFinished || sim.PlayerInfo.RaceFinished || sim.TickTime > sim.RaceTime) ? 1 : 0));
     ok = ok && WriteVec3(state.Location.Position);
     ok = ok && WriteVec3(state.LinearSpeed);
     ok = ok && WriteVec3(car.CurrentLocalSpeed);
