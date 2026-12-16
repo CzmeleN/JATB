@@ -5,9 +5,10 @@ SPEED_MAX = 277.8
 ORIENT_MAX = 1.0
 HEADING_MAX = 1.0
 TURN_RATE_MAX = 1.0
-ANG_VEL_MAX = 100.0
+ANG_VEL_MAX = 5.0
 GEAR_MIN, GEAR_MAX = 0, 5
-DIST_MAX = 1850.0
+CENTERLINE_DIST_MAX = 20.0
+CORNER_DIST_MAX = 400.0
 CORNER_DIR_MIN, CORNER_DIR_MAX = -1.0, 1.0
 
 # TODO move both to utils if needed elsewhere
@@ -49,6 +50,7 @@ class GameState:
 
     def __init__(self):
         self.__position: tuple[float, float, float] = (0.0, 0.0, 0.0)
+        self.__position_raw: tuple[float, float, float] = (0.0, 0.0, 0.0)
         self.__velocity: tuple[float, float, float] = (0.0, 0.0, 0.0)
         self.__current_local_speed: tuple[float, float, float] = (0.0, 0.0, 0.0)
         self.__rotation: tuple[float, float, float] = (0.0, 0.0, 0.0)
@@ -89,10 +91,14 @@ class GameState:
 
     def set_position(self, value: tuple[float, float, float]) -> None:
         self._validate_vector3(value)
+        self.__position_raw = value
         self.__position = GameState.__normalize_position(value)
 
     def get_position(self) -> tuple[float, float, float]:
         return self.__position
+
+    def get_position_raw(self) -> tuple[float, float, float]:
+        return self.__position_raw
 
     # velocity
     @staticmethod
@@ -239,7 +245,7 @@ class GameState:
     # centerline lateral distance
     @staticmethod
     def __normalize_centerline_lateral_distance(value: float) -> float:
-        return clamp_and_normalize_float(-DIST_MAX, DIST_MAX, value)
+        return clamp_and_normalize_float(-CENTERLINE_DIST_MAX, CENTERLINE_DIST_MAX, value)
 
     def set_centerline_lateral_distance(self, value: float) -> None:
         self.__centerline_lateral_distance = GameState.__normalize_centerline_lateral_distance(value)
@@ -250,7 +256,7 @@ class GameState:
     # centerline vertical distance
     @staticmethod
     def __normalize_centerline_vertical_distance(value: float) -> float:
-        return clamp_and_normalize_float(-DIST_MAX, DIST_MAX, value)
+        return clamp_and_normalize_float(-CENTERLINE_DIST_MAX, CENTERLINE_DIST_MAX, value)
 
     def set_centerline_vertical_distance(self, value: float) -> None:
         self.__centerline_vertical_distance = GameState.__normalize_centerline_vertical_distance(value)
@@ -261,7 +267,7 @@ class GameState:
     # distance to next corner
     @staticmethod
     def __normalize_distance_to_next_corner(value: float) -> float:
-        return clamp_and_normalize_float(0.0, DIST_MAX, value)
+        return clamp_and_normalize_float(0.0, CORNER_DIST_MAX, value)
 
     def set_distance_to_next_corner(self, value: float) -> None:
         self.__distance_to_next_corner = GameState.__normalize_distance_to_next_corner(value)
@@ -272,7 +278,7 @@ class GameState:
     # distance between next corners
     @staticmethod
     def __normalize_distance_between_next_corners(value: float) -> float:
-        return clamp_and_normalize_float(0.0, DIST_MAX, value)
+        return clamp_and_normalize_float(0.0, CORNER_DIST_MAX, value)
 
     def set_distance_between_next_corners(self, value: float) -> None:
         self.__distance_between_next_corners = GameState.__normalize_distance_between_next_corners(value)

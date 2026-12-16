@@ -16,11 +16,11 @@ class SpeciationConfig:
     excess_coefficient: float = 1.0
     disjoint_coefficient: float = 1.0 
     weight_coeffictine: float = 0.4
-    default_compatibility_threshold: float = 3.0 
+    default_compatibility_threshold: float = 0.3
     small_genemo_size: int = 20 
     target_species_count: int = 10 
-    threshold_step: float = 0.05 
-    min_threshold: float = 0.1
+    threshold_step: float = 0.01
+    min_threshold: float = 0.05
     max_stagnation: int = 15
 
 class Speciation: 
@@ -32,6 +32,14 @@ class Speciation:
         self.all_species: list[Species] = []
         self._next_species_id: int = 0 
         self._compatibility_threshold = self.config.default_compatibility_threshold
+
+    @property
+    def compatibility_threshold(self) -> float:
+        return self._compatibility_threshold
+
+    @compatibility_threshold.setter
+    def compatibility_threshold(self, value: float) -> None:
+        self._compatibility_threshold = max(self.config.min_threshold, value)
         
     def __call__(self, genomes: list[Genome], fitnesses: list[float], population_size: int) -> tuple[list[Species], dict[int, int]]:
         """
