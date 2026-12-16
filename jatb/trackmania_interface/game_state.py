@@ -7,7 +7,7 @@ HEADING_MAX = 1.0
 TURN_RATE_MAX = 1.0
 ANG_VEL_MAX = 5.0
 GEAR_MIN, GEAR_MAX = 0, 5
-LATERAL_DIST_MAX = 20.0
+CENTERLINE_DIST_MAX = 20.0
 CORNER_DIST_MAX = 400.0
 CORNER_DIR_MIN, CORNER_DIR_MAX = -1.0, 1.0
 
@@ -245,7 +245,7 @@ class GameState:
     # centerline lateral distance
     @staticmethod
     def __normalize_centerline_lateral_distance(value: float) -> float:
-        return clamp_and_normalize_float(-LATERAL_DIST_MAX, LATERAL_DIST_MAX, value)
+        return clamp_and_normalize_float(-CENTERLINE_DIST_MAX, CENTERLINE_DIST_MAX, value)
 
     def set_centerline_lateral_distance(self, value: float) -> None:
         self.__centerline_lateral_distance = GameState.__normalize_centerline_lateral_distance(value)
@@ -256,7 +256,7 @@ class GameState:
     # centerline vertical distance
     @staticmethod
     def __normalize_centerline_vertical_distance(value: float) -> float:
-        return clamp_and_normalize_float(-LATERAL_DIST_MAX, LATERAL_DIST_MAX, value)
+        return clamp_and_normalize_float(-CENTERLINE_DIST_MAX, CENTERLINE_DIST_MAX, value)
 
     def set_centerline_vertical_distance(self, value: float) -> None:
         self.__centerline_vertical_distance = GameState.__normalize_centerline_vertical_distance(value)

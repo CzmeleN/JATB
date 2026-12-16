@@ -1,5 +1,5 @@
 """
-    Usage: poetry run python -m jatb
+    Usage: poetry run jatb
         <name of file to load the best individual from>
         [port]
         [game speed]
@@ -43,7 +43,7 @@ def load_policy(load_path: str, input_handler: IInputHandler) -> NeatPolicy:
                          f"{input_handler.get_input_size()}; the save file comes from a different input layout")
     return policy
 
-if __name__ == "__main__":
+def main() -> None:
     load_path, port, speed = args_handler()
 
     reward_function: IRewardFunction = SpeedProgressRewardFunction()
@@ -69,3 +69,6 @@ if __name__ == "__main__":
               f"finished: {'yes' if result.finished else 'no'}")
     finally:
         scheduler.close_games()
+
+if __name__ == "__main__":
+    main()
