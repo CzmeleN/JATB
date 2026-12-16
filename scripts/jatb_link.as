@@ -34,6 +34,7 @@ enum MsgType {
 }
 
 int frameId = 0;
+int prevTimestamp = -2137000;
 int pendingType = -1; // waiting for header
 uint pendingLen = 0;
 array<string> commQueue;
@@ -169,10 +170,18 @@ void OnRunStep(SimulationManager@ sim) {
     auto@ car = sim.SceneVehicleCar;
     auto@ state = dyna.CurrentState;
     const mat3 rot = state.Location.Rotation;
+    const bool isFinished = raceFinished || sim.PlayerInfo.RaceFinished || sim.TickTime > sim.RaceTime;
+
+    int now = int(sim.RaceTime);
+    // simulate timestamps after finishing
+    if (isFinished) {
+        now = prevTimestamp + 10;
+    }
+    prevTimestamp = now;
 
     bool ok = client.Write(frameId);
-    ok = ok && client.Write(int(sim.RaceTime));
-    ok = ok && client.Write(int((raceFinished || sim.PlayerInfo.RaceFinished || sim.TickTime > sim.RaceTime) ? 1 : 0));
+    ok = ok && client.Write(now);
+    ok = ok && client.Write(int(isFinished ? 1 : 0));
     ok = ok && WriteVec3(state.Location.Position);
     ok = ok && WriteVec3(state.LinearSpeed);
     ok = ok && WriteVec3(car.CurrentLocalSpeed);
