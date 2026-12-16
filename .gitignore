@@ -226,3 +226,4 @@ wandb/
 
 # DQN checkpoints
 checkpoints/
+neat_*.json

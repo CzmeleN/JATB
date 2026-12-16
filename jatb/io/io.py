@@ -1,6 +1,6 @@
 from . import IInputHandler, IOutputHandler
 from jatb.trackmania_interface import CommManager, GameState, MapDataProvider, RecvFrame
-from jatb.utils import vec3_to_tuple, Side
+from jatb.utils import vec3_to_tuple, Side, MAX_DISTANCE
 from time import sleep
 
 class Io:
@@ -61,17 +61,16 @@ class Io:
         game_state.set_position(vec3_to_tuple(frame.position))
         game_state.set_velocity(vec3_to_tuple(frame.velocity))
         game_state.set_current_local_speed(vec3_to_tuple(frame.current_local_speed))
-        r = frame.rotation  # the car's axes are its columns
+        r = frame.rotation
         game_state.set_orientation_up((r[0].y, r[1].y, r[2].y))
         game_state.set_orientation_forward((r[0].z, r[1].z, r[2].z))
         game_state.set_angular_velocity(vec3_to_tuple(frame.angular_velocity))
         game_state.set_gear(frame.gear)
         game_state.set_turning_rate(frame.turning_rate)
         game_state.set_is_finished(bool(frame.race_finished))
-        # print(f"id: {frame.frame_id}, time: {frame.race_time}, finished: {frame.race_finished}")
 
     def __update_inplace_game_state_based_on_map_data_provider(self, game_state: GameState) -> None:
-        x, y, z = game_state.get_position()
+        x, y, z = game_state.get_position_raw()
         dist, progress, race_time = self._map_data_provider.query(x, z)
         game_state.set_centerline_lateral_distance(dist)
         game_state.set_progress(progress)
@@ -80,16 +79,20 @@ class Io:
 
         next_tag = self._map_data_provider.try_get_next_tag(race_time)
         if next_tag is None:
-            # TODO add arbitrary distance and direction to 'trick' the bot - probably last straight
+            game_state.set_next_corner_direction(0.0)
+            game_state.set_distance_to_next_corner(MAX_DISTANCE)
             return
+
         game_state.set_next_corner_direction(1.0 if next_tag.side == Side.LEFT else \
                                              -1.0 if next_tag.side == Side.RIGHT else 0.0)
         game_state.set_distance_to_next_corner(next_tag.distance)
 
         next_next_tag = self._map_data_provider.try_get_next_tag(next_tag.race_time)
         if next_next_tag is None:
-            # TODO as above
+            game_state.set_next_next_corner_direction(0.0)
+            game_state.set_distance_between_next_corners(MAX_DISTANCE)
             return
+
         game_state.set_next_next_corner_direction(1.0 if next_next_tag.side == Side.LEFT else \
                                                   -1.0 if next_next_tag.side == Side.RIGHT else 0.0)
         game_state.set_distance_between_next_corners(next_next_tag.distance)

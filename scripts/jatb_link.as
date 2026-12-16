@@ -34,9 +34,11 @@ enum MsgType {
 }
 
 int frameId = 0;
+int prevTimestamp = -2137000;
 int pendingType = -1; // waiting for header
 uint pendingLen = 0;
 array<string> commQueue;
+bool raceFinished = false;
 
 Net::Socket@ server = null;
 Net::Socket@ client = null;
@@ -47,6 +49,13 @@ uint16 PORT;
 void ResetConnState() {
     pendingType = -1;
     pendingLen = 0;
+}
+
+void OnCheckpointCountChanged(SimulationManager@ sim, int current, int target) {
+    if (current == target) {
+        raceFinished = true;
+        sim.PreventSimulationFinish();
+    }
 }
 
 void HandleMessages() {
@@ -89,6 +98,7 @@ void Dispatch(int type, uint len) {
 
             if (sim.InRace) {
                 sim.SetInputState(InputType::Gas, Math::Clamp(gas, -65536, 65536));
+                sim.SetInputState(InputType::Up, gas < 0 ? 1 : 0);
             }
 
             break;
@@ -150,16 +160,28 @@ void OnRunStep(SimulationManager@ sim) {
         return;
     }
 
+    if (sim.RaceTime <= 0) {
+        raceFinished = false;
+    }
+
     HandleMessages();
 
     auto@ dyna = sim.Dyna;
     auto@ car = sim.SceneVehicleCar;
     auto@ state = dyna.CurrentState;
     const mat3 rot = state.Location.Rotation;
+    const bool isFinished = raceFinished || sim.PlayerInfo.RaceFinished || sim.TickTime > sim.RaceTime;
+
+    int now = int(sim.RaceTime);
+    // simulate timestamps after finishing
+    if (isFinished) {
+        now = prevTimestamp + 10;
+    }
+    prevTimestamp = now;
 
     bool ok = client.Write(frameId);
-    ok = ok && client.Write(int(sim.RaceTime));
-    ok = ok && client.Write(int((sim.PlayerInfo.RaceFinished || sim.TickTime > sim.RaceTime) ? 1 : 0));
+    ok = ok && client.Write(now);
+    ok = ok && client.Write(int(isFinished ? 1 : 0));
     ok = ok && WriteVec3(state.Location.Position);
     ok = ok && WriteVec3(state.LinearSpeed);
     ok = ok && WriteVec3(car.CurrentLocalSpeed);

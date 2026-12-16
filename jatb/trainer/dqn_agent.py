@@ -5,7 +5,7 @@ import torch.optim as optim
 from jatb.scheduler import Transition
 from jatb.trainer.dqn_config import DQNConfig
 from jatb.trainer.dqn_net import DQN
-from jatb.trainer.dqn_policy import DQNGreedyPolicy
+from jatb.policy.dqn_policy import DQNGreedyPolicy
 
 class DQNAgent:
     def __init__(

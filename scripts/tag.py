@@ -80,6 +80,7 @@ class Tagger:
         self.tag_pts, = self.ax.plot([], [], "x", color="black", ms=9, mew=2, label="tags")
         self.cur, = self.ax.plot([], [], "o", ms=14, mfc="none", mec="magenta", mew=2)
         self.ax.set_aspect("equal")
+        self.ax.invert_yaxis()
         self.ax.legend(loc="upper right")
         self.fig.subplots_adjust(bottom=0.2)
         self.fig.text(0.5, 0.02, KEYS_HELP, ha="center", va="bottom", family="monospace", fontsize=8)

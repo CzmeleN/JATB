@@ -1,16 +1,22 @@
-""" 
-    Usage: poetry run python train_neat
-        <name of file to save training result> 
-        <liczba_epok>
+"""
+    Usage: poetry run python scripts/train_neat.py
+        <name of file to save training result>
+        <number of epochs>
         [port]
-        [if you want to continue traing: name of file to load results from]
+        [if you want to continue training: name of file to load results from]
 """
 
 import sys
 from jatb.trainer import NeatTrainer
-from jatb.scheduler import IScheduler # TODO potem sie zamieni na concrete scheduler
+from jatb.scheduler import Scheduler
+from jatb.game.reward_function import IRewardFunction, ProgressRewardFunction, CenterlineProgressRewardFunction, SpeedProgressRewardFunction
+from jatb.io.input_handler import IInputHandler, InputHandler0
+from jatb.io.output_handler import IOutputHandler, OutputHandler0
+from jatb.config import GAME_SETTINGS, MAP_NAME, MAPS_DIR, CENTERLINE_FILENAME, TAGS_FILENAME
 
 DEFAULT_PORT = 8450
+NUM_INSTANCES = 6
+MAX_RACE_TIME_MS = 40_000
 
 def args_handler() -> tuple[str, int, int, bool, str]:
     if len(sys.argv) < 3:
@@ -23,7 +29,25 @@ def args_handler() -> tuple[str, int, int, bool, str]:
 
 if __name__ == "__main__":
     save_path, epochs, port, continue_training, load_path = args_handler()
-    
-    scheduler: IScheduler = IScheduler() # TODO podmiana na concrete scheduler 
-    trainer: NeatTrainer = NeatTrainer(scheduler, epochs, save_path, continue_training, load_path)
-    trainer.train() 
+
+    reward_function: IRewardFunction = SpeedProgressRewardFunction()
+    input_handler: IInputHandler = InputHandler0()
+    output_handler: IOutputHandler = OutputHandler0()
+
+    scheduler = Scheduler(reward_function,
+                          input_handler,
+                          output_handler,
+                          MAP_NAME,
+                          MAPS_DIR,
+                          CENTERLINE_FILENAME,
+                          TAGS_FILENAME,
+                          num_instances=NUM_INSTANCES,
+                          base_port=port,
+                          max_race_time_ms=MAX_RACE_TIME_MS,
+                          start_cmds=(*GAME_SETTINGS, "set speed 8"))
+
+    try:
+        trainer = NeatTrainer(scheduler, epochs, save_path, continue_training, load_path)
+        trainer.train()
+    finally:
+        scheduler.close_games()

@@ -13,10 +13,7 @@ TAG_COLNAME = "tag"
 X_COLNAME = "pos_x"
 Z_COLNAME = "pos_z"
 EPSILON = 1e-6
-TRACK_DIRECTION_SPAN = 10  # centerline points (10 ms apart) on each side
-MAPS_DIR = Path(__file__).parents[1] / "maps"
-CENTERLINE_FILENAME = "centerline.csv"
-TAGS_FILENAME = "tags.csv"
+TRACK_DIRECTION_SPAN: int = 10
 
 FloatArr = npt.NDArray[np.float64]
 IntArr = npt.NDArray[np.int64]

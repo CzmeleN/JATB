@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 from jatb.game.reward_function.IReward_function import IRewardFunction
-from jatb.policy import IPolicy
 from jatb.trackmania_interface import MapDataProvider
 from jatb.trackmania_interface import GameState
 from jatb.io import IOutputHandler, IInputHandler, Io
@@ -43,8 +42,6 @@ class Game:
         self.max_race_time_ms = max_race_time_ms
         self.progress_window_ms = progress_window_ms
         self.min_window_progress = min_window_progress
-        self.window_end_ms: int = progress_window_ms
-        self.window_start_progress: float = 0.0
         self.current_race_time_ms: int = 0
         self.prev_game_state: GameState = GameState()
         self.is_finished: bool = False
@@ -54,6 +51,9 @@ class Game:
         self.show_dxvk_hud = show_dxvk_hud
         self._tm_process = None
         self.port = port
+        self._best_progress: float = 0.0
+        self._best_progress_time_ms: int = 0
+        self.is_stuck: bool = False
 
     def get_observations(self) -> list[float]:
         return self.io.get_input(self.prev_game_state)
@@ -64,10 +64,18 @@ class Game:
         self.current_race_time_ms = 0
         self.prev_game_state = GameState()
         self.is_finished = False
-        self.window_end_ms = self.progress_window_ms
-        self.window_start_progress = 0.0
+        self._best_progress = 0.0
+        self._best_progress_time_ms = 0
+        self.is_stuck = False
 
-    def make_step(self, policy: IPolicy, state: list[float]) -> StepResult:
+    def __update_stuck(self, progress: float) -> bool:
+        if progress > self._best_progress + self.min_window_progress:
+            self._best_progress = progress
+            self._best_progress_time_ms = self.current_race_time_ms
+            return False
+        return self.current_race_time_ms - self._best_progress_time_ms > self.progress_window_ms
+
+    def make_step(self, policy: "IPolicy", state: list[float]) -> StepResult:
         action = policy.select_action(state)
         self.io.send_output_to_the_game(action)
 
@@ -75,31 +83,14 @@ class Game:
         self.current_race_time_ms = self.io.get_race_time()
         last_step_observation: list[float] = self.io.get_input(new_state)
         reward = self.reward_function.compute(self.prev_game_state, new_state)
-        reached_finish = new_state.get_is_finished()
-        time_limit_exceeded = self.current_race_time_ms > self.max_race_time_ms
-        self.is_finished = reached_finish or time_limit_exceeded or self.__no_progress(new_state)
 
-        # if reached_finish:
-        #     print(f"finished: reached the finish line at {self.current_race_time_ms} ms")
-        # elif time_limit_exceeded:
-        #     print(f"done: race time limit exceeded, {self.current_race_time_ms} / {self.max_race_time_ms} ms")
-        # else:
-        #     print(f"curr: {self.current_race_time_ms} / {self.max_race_time_ms}")
+        self.is_stuck = self.__update_stuck(new_state.get_progress())
+        self.is_finished = (new_state.get_is_finished()
+                            or self.current_race_time_ms > self.max_race_time_ms
+                            or self.is_stuck)
 
-        self.prev_game_state = new_state 
-        self.current_race_time_ms += SIMULATION_ONE_STEP_TIME_MS
-
+        self.prev_game_state = new_state
         return StepResult(last_step_observation, reward, self.is_finished, action)
-
-    # TODO simple stuck heuristic: ends the episode when progress over the last window is below
-    # min_window_progress; replace with proper crash / stuck detection
-    def __no_progress(self, state: GameState) -> bool:
-        if self.current_race_time_ms < self.window_end_ms:
-            return False
-        stuck = state.get_progress() - self.window_start_progress < self.min_window_progress
-        self.window_start_progress = state.get_progress()
-        self.window_end_ms = self.current_race_time_ms + self.progress_window_ms
-        return stuck
 
     def __launch_trackmania(self) -> None:
         if self._tm_process is not None:

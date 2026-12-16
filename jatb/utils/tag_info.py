@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from enum import Enum
 
+MAX_DISTANCE = 1850.0
+
 class Side(Enum):
     NONE = 0
     LEFT = 1

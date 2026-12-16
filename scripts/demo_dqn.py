@@ -6,12 +6,11 @@ import sys
 
 import torch
 
-from jatb.__main__ import GAME_SETTINGS
+from jatb.config import GAME_SETTINGS, MAP_NAME, MAPS_DIR, CENTERLINE_FILENAME, TAGS_FILENAME
 from jatb.game.reward_function import ProgressRewardFunction
 from jatb.io.input_handler import InputHandler0
 from jatb.io.output_handler import OutputHandler0
 from jatb.scheduler import Scheduler
-from jatb.trackmania_interface.map_data_provider import MAPS_DIR, CENTERLINE_FILENAME, TAGS_FILENAME
 from jatb.trainer.dqn_agent import DQNAgent
 from jatb.trainer.dqn_config import DQNConfig
 
@@ -28,7 +27,7 @@ def main() -> None:
     scheduler = Scheduler(ProgressRewardFunction(),
                           input_handler,
                           output_handler,
-                          "White/A01-Race.Challenge.Gbx",
+                          MAP_NAME,
                           MAPS_DIR,
                           CENTERLINE_FILENAME,
                           TAGS_FILENAME,

@@ -1,5 +1,4 @@
 from jatb.game.reward_function import IRewardFunction
-from jatb.trackmania_interface import MapDataProvider
 from jatb.trackmania_interface import GameState
 
 class ProgressRewardFunction(IRewardFunction):
