@@ -11,7 +11,6 @@ CENTERLINE_DIST_MAX = 20.0
 CORNER_DIST_MAX = 400.0
 CORNER_DIR_MIN, CORNER_DIR_MAX = -1.0, 1.0
 CHECKPOINT_DIST_MAX = 800.0
-MAX_CHECKPOINTS_WHITE = 6 # on A08-Endurance
 
 # TODO move both to utils if needed elsewhere
 def clamp_and_normalize_float(min: float, max: float, val: float) -> float:
@@ -74,7 +73,7 @@ class GameState:
         self.__next_corner_direction: float = 0.0
         self.__next_next_corner_direction: float = 0.0
         self.__distance_to_next_checkpoint: float = 0.0
-        self.__checkpoints_passed: float = 0.0
+        self.__checkpoints_passed: int = 0
         self.__is_finished: bool = False
         self.__progress: float = 0.0
 
@@ -326,14 +325,10 @@ class GameState:
         return self.__distance_to_next_checkpoint
 
     # checkpoints passed
-    @staticmethod
-    def __normalize_checkpoints_passed(value: int) -> float:
-        return clamp_and_normalize_float(0.0, MAX_CHECKPOINTS_WHITE, value)
-
     def set_checkpoints_passed(self, value: int) -> None:
-        self.__checkpoints_passed = self.__normalize_checkpoints_passed(value)
+        self.__checkpoints_passed = value
 
-    def get_checkpoints_passed(self) -> float:
+    def get_checkpoints_passed(self) -> int:
         return self.__checkpoints_passed
 
     # progress
