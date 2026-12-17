@@ -1,5 +1,5 @@
 """
-    Usage: poetry run python scripts/train_neat.py
+    Usage: poetry run train_neat
         <name of file to save training result>
         <number of epochs>
         [port]
@@ -11,7 +11,7 @@ import sys
 from jatb.trainer import NeatTrainer
 from jatb.scheduler import Scheduler
 from jatb.game.reward_function import IRewardFunction, ProgressRewardFunction, CenterlineProgressRewardFunction, SpeedProgressRewardFunction
-from jatb.io.input_handler import IInputHandler, InputHandler0
+from jatb.io.input_handler import IInputHandler, InputHandler0, InputHandler1
 from jatb.io.output_handler import IOutputHandler, OutputHandler0
 from jatb.config import GAME_SETTINGS, MAP_NAME, MAPS_DIR, CENTERLINE_FILENAME, TAGS_FILENAME
 
@@ -27,12 +27,12 @@ def args_handler() -> tuple[str, int, int, bool, str]:
     port = int(sys.argv[3]) if len(sys.argv) > 3 else DEFAULT_PORT
     load_path = sys.argv[4] if len(sys.argv) > 4 else ""
     return save_path, epochs, port, bool(load_path), load_path
-
-if __name__ == "__main__":
+ 
+def main() -> None:
     save_path, epochs, port, continue_training, load_path = args_handler()
 
     reward_function: IRewardFunction = SpeedProgressRewardFunction()
-    input_handler: IInputHandler = InputHandler0()
+    input_handler: IInputHandler = InputHandler1()
     output_handler: IOutputHandler = OutputHandler0()
 
     scheduler = Scheduler(reward_function,
@@ -52,3 +52,6 @@ if __name__ == "__main__":
         trainer.train()
     finally:
         scheduler.close_games()
+
+if __name__ == "__main__":
+    main()
