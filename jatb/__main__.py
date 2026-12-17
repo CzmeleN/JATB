@@ -1,63 +1,74 @@
 """
+    Runs one trained bot once, without training.
+
     Usage: poetry run jatb
-        <name of file to load the best individual from>
+        <neat | dqn>
+        <file to load: NEAT training save (.json) or DQN checkpoint (.pt)>
         [port]
         [game speed]
 """
 
 import sys
-from pathlib import Path
 
-from jatb.game.reward_function import IRewardFunction, SpeedProgressRewardFunction
+from jatb.config import GAME_SETTINGS, MAP_NAME, MAPS_DIR, CENTERLINE_FILENAME, TAGS_FILENAME
+from jatb.game.reward_function import IRewardFunction, ProgressRewardFunction, SpeedProgressRewardFunction
 from jatb.io.input_handler import IInputHandler, InputHandler0
 from jatb.io.output_handler import IOutputHandler, OutputHandler0
-from jatb.policy import NeatPolicy
+from jatb.policy import IPolicy, NeatPolicy
 from jatb.scheduler import Scheduler
 from jatb.trainer import NeatTrainer
 
 DEFAULT_PORT = 8450
 DEFAULT_SPEED = 1.0
-MAP_NAME = "White/A01-Race.Challenge.Gbx"
-MAPS_DIR = Path(__file__).resolve().parent / "maps"
 MAX_RACE_TIME_MS = 40_000
+ALGORITHMS = ("neat", "dqn")
 
-GAME_SETTINGS = (
-    "set unfocused_fps_limit false",
-    "set skip_map_load_screens true",
-    "set disable_forced_camera true",
-    "set autorewind false",
-)
-
-def args_handler() -> tuple[str, int, float]:
-    if len(sys.argv) < 2:
+def args_handler() -> tuple[str, str, int, float]:
+    """return algorithm, load_path, port, speed"""
+    if len(sys.argv) < 3 or sys.argv[1] not in ALGORITHMS:
         sys.exit(__doc__)
-    load_path = sys.argv[1]
-    port = int(sys.argv[2]) if len(sys.argv) > 2 else DEFAULT_PORT
-    speed = float(sys.argv[3]) if len(sys.argv) > 3 else DEFAULT_SPEED
-    return load_path, port, speed
+    algorithm = sys.argv[1]
+    load_path = sys.argv[2]
+    port = int(sys.argv[3]) if len(sys.argv) > 3 else DEFAULT_PORT
+    speed = float(sys.argv[4]) if len(sys.argv) > 4 else DEFAULT_SPEED
+    return algorithm, load_path, port, speed
 
-def load_policy(load_path: str, input_handler: IInputHandler) -> NeatPolicy:
+
+def load_neat_policy(load_path: str, input_handler: IInputHandler) -> IPolicy:
     policy = NeatPolicy.from_genome(NeatTrainer.load_best_genome(load_path))
     if policy.get_input_size() != input_handler.get_input_size():
         raise ValueError(f"the genome has {policy.get_input_size()} inputs, but the input handler provides "
                          f"{input_handler.get_input_size()}; the save file comes from a different input layout")
     return policy
 
+
+def load_dqn_policy(load_path: str, input_handler: IInputHandler, output_handler: IOutputHandler) -> IPolicy:
+    import torch
+    from jatb.trainer.dqn_agent import DQNAgent
+    from jatb.trainer.dqn_config import DQNConfig
+
+    agent = DQNAgent(input_handler.get_input_size(), output_handler.get_output_size(),
+                     DQNConfig(eps_start=0.0, eps_end=0.0, eps_jitter=0.0)) 
+    agent.net.load_state_dict(torch.load(load_path, map_location=agent.device)["net"])
+    agent.net.eval()
+    return agent.policy
+
 def main() -> None:
-    load_path, port, speed = args_handler()
+    algorithm, load_path, port, speed = args_handler()
 
     reward_function: IRewardFunction = SpeedProgressRewardFunction()
     input_handler: IInputHandler = InputHandler0()
     output_handler: IOutputHandler = OutputHandler0()
-    policy = load_policy(load_path, input_handler)
+    policy = (load_neat_policy(load_path, input_handler) if algorithm == "neat"
+              else load_dqn_policy(load_path, input_handler, output_handler))
 
     scheduler = Scheduler(reward_function,
                           input_handler,
                           output_handler,
                           MAP_NAME,
-                          str(MAPS_DIR),
-                          "centerline.csv",
-                          "tags.csv",
+                          MAPS_DIR,
+                          CENTERLINE_FILENAME,
+                          TAGS_FILENAME,
                           num_instances=1,
                           base_port=port,
                           max_race_time_ms=MAX_RACE_TIME_MS,

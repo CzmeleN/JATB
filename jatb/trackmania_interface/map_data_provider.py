@@ -20,9 +20,9 @@ IntArr = npt.NDArray[np.int64]
 
 
 class MapDataProvider():
-    def __init__(self, map_name: str, maps_dir: str, centerline_filename: str, tags_filename: str):
+    def __init__(self, map_name: str, maps_dir: Path, centerline_filename: str, tags_filename: str):
         self.map_name = map_name
-        map_dir = Path(maps_dir) / map_name
+        map_dir = maps_dir / map_name
 
         df = pd.read_csv(map_dir / centerline_filename,
                          usecols=[RACE_TIME_COLNAME, X_COLNAME, Z_COLNAME])

@@ -12,14 +12,13 @@ import subprocess
 VIRTUAL_DESKTOP_SIZE: str = "640x480"
 SIMULATION_ONE_STEP_TIME_MS: int = 50
 TMLOADER_PATH: Path = Path("~/tmnf/TMLoader/TMLoader.exe").expanduser()
-STUCK_WINDOW_MS: int = 2_000
-STUCK_MIN_PROGRESS: float = 0.004
 
 @dataclass
 class StepResult: 
     step_observation: list[float]
     reward: float
     is_finished: bool
+    action: int
 
 class Game:
     def __init__(self,
@@ -29,6 +28,8 @@ class Game:
                  map_name: str,
                  map_data_provider: MapDataProvider,
                  max_race_time_ms: int = 10_000,
+                 progress_window_ms: int = 2000,
+                 min_window_progress: float = 0.002,
                  port: int = 8450,
                  addr: str = "127.0.0.1",
                  print_cd: int = 50,
@@ -39,6 +40,8 @@ class Game:
         self.reward_function = reward_function
         self.map_name = map_name
         self.max_race_time_ms = max_race_time_ms
+        self.progress_window_ms = progress_window_ms
+        self.min_window_progress = min_window_progress
         self.current_race_time_ms: int = 0
         self.prev_game_state: GameState = GameState()
         self.is_finished: bool = False
@@ -66,14 +69,15 @@ class Game:
         self.is_stuck = False
 
     def __update_stuck(self, progress: float) -> bool:
-        if progress > self._best_progress + STUCK_MIN_PROGRESS:
+        if progress > self._best_progress + self.min_window_progress:
             self._best_progress = progress
             self._best_progress_time_ms = self.current_race_time_ms
             return False
-        return self.current_race_time_ms - self._best_progress_time_ms > STUCK_WINDOW_MS
+        return self.current_race_time_ms - self._best_progress_time_ms > self.progress_window_ms
 
-    def make_step(self, policy_output: list[float]) -> StepResult:
-        self.io.send_output_to_the_game(policy_output)
+    def make_step(self, policy: "IPolicy", state: list[float]) -> StepResult:
+        action = policy.select_action(state)
+        self.io.send_output_to_the_game(action)
 
         new_state: GameState = self.io.get_game_state(SIMULATION_ONE_STEP_TIME_MS)
         self.current_race_time_ms = self.io.get_race_time()
@@ -86,7 +90,7 @@ class Game:
                             or self.is_stuck)
 
         self.prev_game_state = new_state
-        return StepResult(last_step_observation, reward, self.is_finished)
+        return StepResult(last_step_observation, reward, self.is_finished, action)
 
     def __launch_trackmania(self) -> None:
         if self._tm_process is not None:
