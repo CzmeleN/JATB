@@ -33,6 +33,7 @@ enum MsgType {
     Restart  = 3,
     Execute  = 4
 }
+
 int frameId = 0;
 int prevTimestamp = -2137000;
 int pendingType = -1; // waiting for header
