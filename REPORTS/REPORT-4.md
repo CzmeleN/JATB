@@ -15,6 +15,7 @@
 ### Oba modele są w stanie przejechać A01-White
 
 nagrania jak jeździ teraz NEAT:
+
 przyśpieszenie 1x gry:
 
 https://github.com/user-attachments/assets/c3cedc26-a113-47ae-b54a-04553ffdbe68
