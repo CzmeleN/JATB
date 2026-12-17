@@ -12,7 +12,7 @@ import sys
 
 from jatb.config import GAME_SETTINGS, MAP_NAME, MAPS_DIR, CENTERLINE_FILENAME, TAGS_FILENAME
 from jatb.game.reward_function import IRewardFunction, ProgressRewardFunction, SpeedProgressRewardFunction
-from jatb.io.input_handler import IInputHandler, InputHandler0
+from jatb.io.input_handler import IInputHandler, InputHandler0, InputHandler1
 from jatb.io.output_handler import IOutputHandler, OutputHandler0
 from jatb.policy import IPolicy, NeatPolicy
 from jatb.scheduler import Scheduler
@@ -57,7 +57,7 @@ def main() -> None:
     algorithm, load_path, port, speed = args_handler()
 
     reward_function: IRewardFunction = SpeedProgressRewardFunction()
-    input_handler: IInputHandler = InputHandler0()
+    input_handler: IInputHandler = InputHandler1()
     output_handler: IOutputHandler = OutputHandler0()
     policy = (load_neat_policy(load_path, input_handler) if algorithm == "neat"
               else load_dqn_policy(load_path, input_handler, output_handler))

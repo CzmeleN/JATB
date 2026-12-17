@@ -89,6 +89,7 @@ class Io:
         if not self.__missed_checkpoint(game_state, race_time):
             self._last_progress = progress
         game_state.set_progress(self._last_progress)
+        game_state.set_track_distance_m(self._last_progress * self._map_data_provider.length)
 
         game_state.set_distance_to_next_checkpoint(
             self._map_data_provider.distance_to_next_checkpoint(race_time))
@@ -120,6 +121,7 @@ class Io:
         frame = self._comm_manager.wait_for_frame(lambda f: f.race_time >= target, timeout=2)
         self._race_time = frame.race_time
         game_state: GameState = GameState()
+        game_state.set_race_time_ms(self._race_time)
         self.__update_inplace_game_state_based_on_input_handler(game_state)
         self.__update_inplace_game_state_based_on_map_data_provider(game_state)
         return game_state

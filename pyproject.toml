@@ -26,6 +26,7 @@ dependencies = [
 [project.scripts]
 jatb = "jatb.__main__:main"
 record = "scripts.record:main"
+train_neat = "scripts.train_neat:main"
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]

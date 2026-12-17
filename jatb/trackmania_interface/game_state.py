@@ -76,6 +76,9 @@ class GameState:
         self.__checkpoints_passed: int = 0
         self.__is_finished: bool = False
         self.__progress: float = 0.0
+        self.__centerline_lateral_distance_m: float = 0.0
+        self.__track_distance_m: float = 0.0
+        self.__race_time_ms: int = 0
 
     @staticmethod
     def _validate_vector3(value: tuple[float, float, float]) -> None:
@@ -253,10 +256,14 @@ class GameState:
         return clamp_and_normalize_float(-CENTERLINE_DIST_MAX, CENTERLINE_DIST_MAX, value)
 
     def set_centerline_lateral_distance(self, value: float) -> None:
+        self.__centerline_lateral_distance_m = value
         self.__centerline_lateral_distance = GameState.__normalize_centerline_lateral_distance(value)
 
     def get_centerline_lateral_distance(self) -> float:
         return self.__centerline_lateral_distance
+
+    def get_centerline_lateral_distance_m(self) -> float:
+        return self.__centerline_lateral_distance_m
 
     # centerline vertical distance
     @staticmethod
@@ -341,3 +348,17 @@ class GameState:
 
     def get_progress(self) -> float:
         return self.__progress
+
+    # track distance
+    def set_track_distance_m(self, value: float) -> None:
+        self.__track_distance_m = value
+
+    def get_track_distance_m(self) -> float:
+        return self.__track_distance_m
+
+    # race time
+    def set_race_time_ms(self, value: int) -> None:
+        self.__race_time_ms = value
+
+    def get_race_time_ms(self) -> int:
+        return self.__race_time_ms

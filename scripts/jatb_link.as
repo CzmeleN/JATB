@@ -120,6 +120,9 @@ void Dispatch(int type, uint len) {
         }
         case MsgType::Restart: {
             if (sim.InRace) {
+                sim.SetInputState(InputType::Gas, 0);
+                sim.SetInputState(InputType::Up, 0);
+                sim.SetInputState(InputType::Steer, 0);
                 sim.GiveUp();
             }
 

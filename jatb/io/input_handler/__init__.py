@@ -1,4 +1,5 @@
 from .Iinput_handler import IInputHandler
 from .input_handler0 import InputHandler0
+from .input_handler1 import InputHandler1
 
-__all__ = ["IInputHandler", "InputHandler0"]
+__all__ = ["IInputHandler", "InputHandler0", "InputHandler1"]
