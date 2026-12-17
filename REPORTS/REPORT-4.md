@@ -16,17 +16,17 @@
 
 nagrania jak jeździ teraz NEAT:
 
-przyśpieszenie 1x gry:
+- przyśpieszenie 1x gry:
 
 https://github.com/user-attachments/assets/c3cedc26-a113-47ae-b54a-04553ffdbe68
 
-przyśpieszenie 4x gry:
+- przyśpieszenie 4x gry:
 
 https://github.com/user-attachments/assets/c340e950-ecbd-45da-a993-8d9b4d33f3e3
 
 nagranie jak jeździ teraz DQN:
 
-https://github.com/user-attachments/assets/3ea23b6d-6286-4cdf-b225-bea22a7ec9d1
+https://github.com/user-attachments/assets/16f53c81-391e-41ef-b19c-0cc4380507a5
 
 ## Plany na przyszłość
 
