@@ -10,6 +10,7 @@ GEAR_MIN, GEAR_MAX = 0, 5
 CENTERLINE_DIST_MAX = 20.0
 CORNER_DIST_MAX = 400.0
 CORNER_DIR_MIN, CORNER_DIR_MAX = -1.0, 1.0
+CHECKPOINT_DIST_MAX = 800.0
 
 # TODO move both to utils if needed elsewhere
 def clamp_and_normalize_float(min: float, max: float, val: float) -> float:
@@ -44,6 +45,8 @@ class GameState:
         * distance between next corner and next next corner: [0, 1850] float
         * next corner direction: {-1, 0, 1}
         * next next corner direction: {-1, 0, 1}
+        * distance to next checkpoint / finish: [0, 1850] float
+        * checkpoints passed: [0..6] int # 6 is max on White
         * is_finished - bool
         * progress: [0, 1] float
     """
@@ -69,6 +72,8 @@ class GameState:
         self.__distance_between_next_corners: float = 0.0
         self.__next_corner_direction: float = 0.0
         self.__next_next_corner_direction: float = 0.0
+        self.__distance_to_next_checkpoint: float = 0.0
+        self.__checkpoints_passed: int = 0
         self.__is_finished: bool = False
         self.__progress: float = 0.0
 
@@ -289,7 +294,6 @@ class GameState:
     # next corner direction
     @staticmethod
     def __normalize_next_corner_direction(value: float) -> float:
-        # TODO do we want this?
         return clamp_and_normalize_float(CORNER_DIR_MIN, CORNER_DIR_MAX, value)
 
     def set_next_corner_direction(self, value: float) -> None:
@@ -301,7 +305,6 @@ class GameState:
     # next next corner direction
     @staticmethod
     def __normalize_next_next_corner_direction(value: float) -> float:
-        # TODO do we want this?
         return clamp_and_normalize_float(CORNER_DIR_MIN, CORNER_DIR_MAX, value)
 
     def set_next_next_corner_direction(self, value: float) -> None:
@@ -309,6 +312,24 @@ class GameState:
 
     def get_next_next_corner_direction(self) -> float:
         return self.__next_next_corner_direction
+
+    # distance to next checkpoint
+    @staticmethod
+    def __normalize_distance_to_next_checkpoint(value: float) -> float:
+        return clamp_and_normalize_float(0.0, CHECKPOINT_DIST_MAX, value)
+
+    def set_distance_to_next_checkpoint(self, value: float) -> None:
+        self.__distance_to_next_checkpoint = GameState.__normalize_distance_to_next_checkpoint(value)
+
+    def get_distance_to_next_checkpoint(self) -> float:
+        return self.__distance_to_next_checkpoint
+
+    # checkpoints passed
+    def set_checkpoints_passed(self, value: int) -> None:
+        self.__checkpoints_passed = value
+
+    def get_checkpoints_passed(self) -> int:
+        return self.__checkpoints_passed
 
     # progress
     @staticmethod
