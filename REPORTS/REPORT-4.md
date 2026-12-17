@@ -12,7 +12,7 @@
 - Na podstawie informacji jaki jest należyty checkpoint w centerline dodaliśmy zamrożenie progressu jeśli został ominięty
 - Dodaliśmy nowy input handler bazujący na danych o checkpointach
   
-- Oba modele są w stanie przejechać A01-White
+### Oba modele są w stanie przejechać A01-White
 
 nagrania jak jeździ teraz NEAT:
 przyśpieszenie 1x gry:
