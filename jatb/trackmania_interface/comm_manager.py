@@ -17,6 +17,7 @@ class RecvFrame(C.LittleEndianStructure):
     _fields_ = [
         ("frame_id",            C.c_int32),
         ("race_time",           C.c_int32),
+        ("checkpoints_passed",  C.c_uint32),
         ("race_finished",       C.c_int32),
         # ("game_state",          C.c_int32),
         ("position",            Vec3),
@@ -27,7 +28,7 @@ class RecvFrame(C.LittleEndianStructure):
         ("gear",                C.c_int32),
         ("turning_rate",        C.c_float),
     ]
-assert C.sizeof(RecvFrame) == 104
+assert C.sizeof(RecvFrame) == 108
 
 # to jatb_link.as
 class MsgType(IntEnum):
@@ -55,7 +56,7 @@ ANALOG_MAX = 65536
 PAYLOAD_MAX = 0xFFFF
 
 CSV_HEADER = [
-    "frame_id", "race_time", "race_finished",
+    "frame_id", "race_time", "checkpoints_passed", "race_finished",
     "pos_x", "pos_y", "pos_z",
     "vel_x", "vel_y", "vel_z",
     "local_x", "local_y", "local_z",
@@ -66,7 +67,7 @@ CSV_HEADER = [
 
 def _frame_to_list(f: RecvFrame) -> list:
     return [
-        f.frame_id, f.race_time, f.race_finished,
+        f.frame_id, f.race_time, f.checkpoints_passed, f.race_finished,
         *vec3_to_tuple(f.position), *vec3_to_tuple(f.velocity), *vec3_to_tuple(f.current_local_speed),
         *(c for r in f.rotation for c in vec3_to_tuple(r)),
         *vec3_to_tuple(f.angular_velocity),

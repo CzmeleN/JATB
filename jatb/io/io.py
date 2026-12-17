@@ -20,6 +20,7 @@ class Io:
         self._map_data_provider = map_data_provider
         self.map_name = map_name
         self.start_cmds = start_cmds
+        self._last_progress: float = 0.0
 
     def launch(self) -> None:
         """ you need to invoke the function before using the class"""
@@ -35,12 +36,12 @@ class Io:
         self._comm_manager.send_restart()
         self._comm_manager.wait_for_frame(lambda f: f.race_time <= 0)
 
-    def send_output_to_the_game(self, policy_output: list[float]) -> None:
-        self._output_handler.send_output_to_the_game(policy_output, self._comm_manager)
+    def send_output_to_the_game(self, action: int) -> None:
+        self._output_handler.send_output_to_the_game(action, self._comm_manager)
 
     def get_input(self, game_state: GameState) -> list[float]:
         return self._input_handler.get_input(game_state)
-    
+
     def get_input_size(self) -> int:
         return self._input_handler.get_input_size()
 
@@ -54,6 +55,7 @@ class Io:
         self._comm_manager.wait_for_frame(lambda f: f.race_time < 0, timeout)
         frame = self._comm_manager.wait_for_frame(lambda f: f.race_time >= 0, 10)
         self._race_time = frame.race_time
+        self._last_progress = 0.0
 
     def __update_inplace_game_state_based_on_input_handler(self, game_state: GameState) -> None:
         frame: RecvFrame = self._comm_manager.get_latest_frame()
@@ -67,14 +69,30 @@ class Io:
         game_state.set_angular_velocity(vec3_to_tuple(frame.angular_velocity))
         game_state.set_gear(frame.gear)
         game_state.set_turning_rate(frame.turning_rate)
+        game_state.set_checkpoints_passed(frame.checkpoints_passed)
         game_state.set_is_finished(bool(frame.race_finished))
+
+    def __missed_checkpoint(self, game_state: GameState, checkpoint_race_time: int) -> bool:
+        if game_state.get_is_finished():
+            return False
+        return self._map_data_provider.checkpoints_behind(checkpoint_race_time) > game_state.get_checkpoints_passed()
+
+    def __set_next_next_corner_to_none(self, game_state: GameState) -> None:
+        game_state.set_next_next_corner_direction(0.0)
+        game_state.set_distance_between_next_corners(MAX_DISTANCE)
 
     def __update_inplace_game_state_based_on_map_data_provider(self, game_state: GameState) -> None:
         x, y, z = game_state.get_position_raw()
         dist, progress, race_time = self._map_data_provider.query(x, z)
         game_state.set_centerline_lateral_distance(dist)
-        game_state.set_progress(progress)
+
+        if not self.__missed_checkpoint(game_state, race_time):
+            self._last_progress = progress
+        game_state.set_progress(self._last_progress)
         game_state.set_track_distance_m(progress * self._map_data_provider.length)
+
+        game_state.set_distance_to_next_checkpoint(
+            self._map_data_provider.distance_to_next_checkpoint(race_time))
         dx, dz = self._map_data_provider.track_direction(x, z)
         game_state.set_orientation_track((dx, 0.0, dz))
 
@@ -82,8 +100,7 @@ class Io:
         if next_tag is None:
             game_state.set_next_corner_direction(0.0)
             game_state.set_distance_to_next_corner(MAX_DISTANCE)
-            game_state.set_next_next_corner_direction(0.0)
-            game_state.set_distance_between_next_corners(MAX_DISTANCE)
+            self.__set_next_next_corner_to_none(game_state)
             return
 
         game_state.set_next_corner_direction(1.0 if next_tag.side == Side.LEFT else \
@@ -92,8 +109,7 @@ class Io:
 
         next_next_tag = self._map_data_provider.try_get_next_tag(next_tag.race_time)
         if next_next_tag is None:
-            game_state.set_next_next_corner_direction(0.0)
-            game_state.set_distance_between_next_corners(MAX_DISTANCE)
+            self.__set_next_next_corner_to_none(game_state)
             return
 
         game_state.set_next_next_corner_direction(1.0 if next_next_tag.side == Side.LEFT else \

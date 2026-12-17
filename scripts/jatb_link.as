@@ -2,6 +2,7 @@
 // {
 //     int32    FrameId
 //     int32    RaceTime              [ms]
+//     uint32   CurCheckpointCount
 //     int32    RaceFinished          [0/1]
 //<----int32    GameState             [TM::GameState]---->
 //     float32  Position[3]           [m]
@@ -12,7 +13,7 @@
 //     int32    Gear
 //     float32  TurningRate
 // }
-// sum = 4 + 4 + 4 + 12 + 12 + 12 + 36 + 12 + 4 + 4 = 104 bytes
+// sum = 4 + 4 + 4 + 4 + 12 + 12 + 12 + 36 + 12 + 4 + 4 = 108 bytes
 // port is set via /configstring="set jatb_port <port>"
 
 // Frame received from client:
@@ -186,6 +187,7 @@ void OnRunStep(SimulationManager@ sim) {
 
     bool ok = client.Write(frameId);
     ok = ok && client.Write(now);
+    ok = ok && client.Write(sim.PlayerInfo.CurCheckpointCount);
     ok = ok && client.Write(int(isFinished ? 1 : 0));
     ok = ok && WriteVec3(state.Location.Position);
     ok = ok && WriteVec3(state.LinearSpeed);

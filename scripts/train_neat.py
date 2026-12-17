@@ -7,27 +7,17 @@
 """
 
 import sys
-from pathlib import Path
 
 from jatb.trainer import NeatTrainer
 from jatb.scheduler import Scheduler
 from jatb.game.reward_function import IRewardFunction, ProgressRewardFunction, CenterlineProgressRewardFunction, SpeedProgressRewardFunction
 from jatb.io.input_handler import IInputHandler, InputHandler0
 from jatb.io.output_handler import IOutputHandler, OutputHandler0
+from jatb.config import GAME_SETTINGS, MAP_NAME, MAPS_DIR, CENTERLINE_FILENAME, TAGS_FILENAME
 
 DEFAULT_PORT = 8450
 NUM_INSTANCES = 6
-MAP_NAME = "White/A01-Race.Challenge.Gbx"
-MAPS_DIR = Path(__file__).resolve().parents[1] / "jatb" / "maps"
 MAX_RACE_TIME_MS = 45_000
-
-GAME_SETTINGS = (
-    "set unfocused_fps_limit false",
-    "set skip_map_load_screens true",
-    "set disable_forced_camera true",
-    "set autorewind false",
-    "set speed 8",
-)
 
 def args_handler() -> tuple[str, int, int, bool, str]:
     if len(sys.argv) < 3:
@@ -49,13 +39,13 @@ if __name__ == "__main__":
                           input_handler,
                           output_handler,
                           MAP_NAME,
-                          str(MAPS_DIR),
-                          "centerline.csv",
-                          "tags.csv",
+                          MAPS_DIR,
+                          CENTERLINE_FILENAME,
+                          TAGS_FILENAME,
                           num_instances=NUM_INSTANCES,
                           base_port=port,
                           max_race_time_ms=MAX_RACE_TIME_MS,
-                          start_cmds=GAME_SETTINGS)
+                          start_cmds=(*GAME_SETTINGS, "set speed 8"))
 
     try:
         trainer = NeatTrainer(scheduler, epochs, save_path, continue_training, load_path)
