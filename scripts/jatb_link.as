@@ -32,7 +32,9 @@ enum MsgType {
     Restart  = 3,
     Execute  = 4
 }
-
+const int DECISION_MS = 50; 
+const uint64 STEP_TIMEOUT_MS = 5000;
+bool waitingForStep = false;
 int frameId = 0;
 int prevTimestamp = -2137000;
 int pendingType = -1; // waiting for header
@@ -119,6 +121,9 @@ void Dispatch(int type, uint len) {
         }
         case MsgType::Restart: {
             if (sim.InRace) {
+                sim.SetInputState(InputType::Gas, 0);
+                sim.SetInputState(InputType::Up, 0);
+                sim.SetInputState(InputType::Steer, 0);
                 sim.GiveUp();
             }
 

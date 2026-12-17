@@ -73,6 +73,7 @@ class GameState:
         self.__progress: float = 0.0
         self.__centerline_lateral_distance_m: float = 0.0
         self.__track_distance_m: float = 0.0
+        self.__race_time_ms: int = 0
 
     @staticmethod
     def _validate_vector3(value: tuple[float, float, float]) -> None:
@@ -331,3 +332,10 @@ class GameState:
 
     def get_track_distance_m(self) -> float:
         return self.__track_distance_m
+
+    # race time
+    def set_race_time_ms(self, value: int) -> None:
+        self.__race_time_ms = value
+
+    def get_race_time_ms(self) -> int:
+        return self.__race_time_ms

@@ -135,8 +135,12 @@ class NeatTrainer(ITrainer):
             self._remember_best(fitnesses) 
             
             all_species, offspring_count = self.speciation(self.genomes, fitnesses, self.population_size)
+
+            finished = [r for r in results if r.finished]
+            best_time = min((r.steps * 50 for r in finished), default=None)
             tqdm.write(f"epoch {epoch}: best {max(fitnesses):.2f}, mean {sum(fitnesses) / len(fitnesses):.2f}, "
-                       f"species {len(all_species)}")
+                       f"species {len(all_species)}, finished {len(finished)}/{len(results)}, "
+                       f"best time {best_time / 1000 if best_time else '-'} s")
             
             self.genomes = self.reproducer(self.genomes, all_species, offspring_count, fitnesses, self.population_size)
             self._save_training()
