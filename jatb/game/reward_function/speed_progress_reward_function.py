@@ -11,18 +11,22 @@ SPEED_WEIGHT: float = 2.0
 REFERENCE_SPEED: float = 100.0
 SPEED_EXPONENT: float = 2.0
 FINISH_BONUS_M: float = 2000.0
-TIME_BONUS_PER_S: float = 2000.0
-
+TIME_BONUS_PER_S: float = 4000.0
 
 class SpeedProgressRewardFunction(IRewardFunction):
     def compute(self, prev_state: GameState, state: GameState) -> float:
         distance = state.get_track_distance_m() - prev_state.get_track_distance_m()
+        line_loss = 0.0
         if distance > 0:
-            reward = distance * self._line_factor(state) * self._speed_factor(state)
+            full_reward = distance * self._speed_factor(state)
+            reward = full_reward * self._line_factor(state)
+            line_loss = full_reward - reward
         else:
             reward = distance
+        state.set_line_penalty(prev_state.get_line_penalty() + line_loss)
+
         if state.get_is_finished() and not prev_state.get_is_finished():
-            reward += FINISH_BONUS_M + self._time_bonus(state)
+            reward += FINISH_BONUS_M + self._time_bonus(state) + state.get_line_penalty()
         return reward
 
     def _line_factor(self, state: GameState) -> float:

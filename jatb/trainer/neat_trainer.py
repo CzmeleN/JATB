@@ -95,15 +95,22 @@ class NeatTrainer(ITrainer):
                 self.tracker.create_innovation(in_node, out_node)
 
         return [self._create_initial_genome(nodes) for _ in range(self.population_size)]
-    
+
     def _load_genomes(self, continue_training: bool, load_path: str) -> None:
         self.genomes: list[Genome] = []
         self._try_load_training(continue_training, load_path)
-        
+
         if self.genomes == []: 
             self.population_size: int = 150
             self.tracker: InnovationTracker = InnovationTracker()
             self.genomes = self._create_initial_genomes(self.scheduler.get_input_size(), self.scheduler.get_output_size())
+
+        self._check_network_size()
+
+    def _check_network_size(self) -> None:
+        """the saved genomes must match the input and output handlers used now"""
+        if len(self.input_ids) != self.scheduler.get_input_size() or len(self.output_ids) != self.scheduler.get_output_size():
+            raise ValueError(f"Error: genomes have {len(self.input_ids)} inputs and {len(self.output_ids)} outputs")
     
     def _remember_best(self, fitnesses: list[float]) -> None:
         best_id = max(range(len(fitnesses)), key=lambda i: fitnesses[i])
