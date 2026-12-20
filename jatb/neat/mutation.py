@@ -12,8 +12,9 @@ class MutationConfig:
         add_connnection_attempts - random tries to find an acyclic edge
     """
     weight_mutate_prob: float = 0.8
-    weight_perturb_prob: float = 0.9
-    weight_perturb_power: float = 0.5
+    weight_perturb_prob: float = 0.95
+    weight_perturb_power: float = 0.2
+    weight_connection_rate: float = 0.2
     weight_init_range: float = 1.0
     weight_clamp: float = 8.0
     add_connection_prob: float = 0.05
@@ -91,12 +92,13 @@ class Mutator:
             ))
             
             break
-    
-    def _mutate_weights_inplace(self, genome: Genome) -> None: 
+
+    def _mutate_weights_inplace(self, genome: Genome) -> None:
         for connection in genome.connection_by_innovation_id.values():
-            if self.rng.random() < self.config.weight_perturb_prob:
-                connection.weight += self.rng.uniform(-self.config.weight_perturb_power, self.config.weight_perturb_power)
-            else: 
-                connection.weight = self.rng.uniform(-self.config.weight_init_range, self.config.weight_init_range)
-                
-            connection.weight = max(-self.config.weight_clamp, min(self.config.weight_clamp, connection.weight)) 
+            if self.rng.random() < self.config.weight_connection_rate:
+                if self.rng.random() < self.config.weight_perturb_prob:
+                    connection.weight += self.rng.uniform(-self.config.weight_perturb_power, self.config.weight_perturb_power)
+                else:
+                    connection.weight = self.rng.uniform(-self.config.weight_init_range, self.config.weight_init_range)
+
+            connection.weight = max(-self.config.weight_clamp, min(self.config.weight_clamp, connection.weight))

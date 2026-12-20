@@ -18,10 +18,10 @@ class SpeciationConfig:
     weight_coeffictine: float = 0.4
     default_compatibility_threshold: float = 0.3
     small_genemo_size: int = 20 
-    target_species_count: int = 10 
+    target_species_count: int = 6
     threshold_step: float = 0.01
     min_threshold: float = 0.05
-    max_stagnation: int = 15
+    max_stagnation: int = 10
 
 class Speciation: 
     def __init__(self,

@@ -12,8 +12,8 @@ import sys
 
 from jatb.config import GAME_SETTINGS, MAP_NAME, MAPS_DIR, CENTERLINE_FILENAME, TAGS_FILENAME
 from jatb.game.reward_function import IRewardFunction, ProgressRewardFunction, SpeedProgressRewardFunction
-from jatb.io.input_handler import IInputHandler, InputHandler0, InputHandler1
-from jatb.io.output_handler import IOutputHandler, OutputHandler0
+from jatb.io.input_handler import IInputHandler, InputHandler0, InputHandler1, InputHandler2
+from jatb.io.output_handler import IOutputHandler, OutputHandler0, OutputHandler1
 from jatb.policy import IPolicy, NeatPolicy
 from jatb.scheduler import Scheduler
 from jatb.trainer import NeatTrainer
@@ -33,14 +33,15 @@ def args_handler() -> tuple[str, str, int, float]:
     speed = float(sys.argv[4]) if len(sys.argv) > 4 else DEFAULT_SPEED
     return algorithm, load_path, port, speed
 
-
-def load_neat_policy(load_path: str, input_handler: IInputHandler) -> IPolicy:
+def load_neat_policy(load_path: str, input_handler: IInputHandler, output_handler: IOutputHandler) -> IPolicy:
     policy = NeatPolicy.from_genome(NeatTrainer.load_best_genome(load_path))
     if policy.get_input_size() != input_handler.get_input_size():
         raise ValueError(f"the genome has {policy.get_input_size()} inputs, but the input handler provides "
                          f"{input_handler.get_input_size()}; the save file comes from a different input layout")
+    if policy.output_size != output_handler.get_output_size():
+        raise ValueError(f"the genome has {policy.output_size} outputs, but the output handler has "
+                         f"{output_handler.get_output_size()} actions; the save file comes from a different output layout")
     return policy
-
 
 def load_dqn_policy(load_path: str, input_handler: IInputHandler, output_handler: IOutputHandler) -> IPolicy:
     import torch
@@ -57,9 +58,9 @@ def main() -> None:
     algorithm, load_path, port, speed = args_handler()
 
     reward_function: IRewardFunction = SpeedProgressRewardFunction()
-    input_handler: IInputHandler = InputHandler1()
+    input_handler: IInputHandler = InputHandler2()
     output_handler: IOutputHandler = OutputHandler0()
-    policy = (load_neat_policy(load_path, input_handler) if algorithm == "neat"
+    policy = (load_neat_policy(load_path, input_handler, output_handler) if algorithm == "neat"
               else load_dqn_policy(load_path, input_handler, output_handler))
 
     scheduler = Scheduler(reward_function,

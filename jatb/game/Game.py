@@ -61,11 +61,11 @@ class Game:
     def reset(self) -> None:
         self.io.restart()
         self.io.wait_for_start()
-        self.current_race_time_ms = 0
-        self.prev_game_state = GameState()
+        self.current_race_time_ms = self.io.get_race_time()
+        self.prev_game_state = self.io.get_game_state(0)
         self.is_finished = False
         self._best_progress = 0.0
-        self._best_progress_time_ms = 0
+        self._best_progress_time_ms = self.current_race_time_ms
         self.is_stuck = False
 
     def __update_stuck(self, progress: float) -> bool:

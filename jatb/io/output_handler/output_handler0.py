@@ -1,9 +1,5 @@
-from jatb.io.output_handler.Ioutput_handler import IOutputHandler
+from jatb.io.output_handler.Ioutput_handler import IOutputHandler, MAX_GAS_VALUE, MAX_STEER_VALUE
 from jatb.trackmania_interface.comm_manager import CommManager
-
-MAX_GAS_VALUE: int = 65536
-MAX_RIGHT_VALUE: int = 65536
-MAX_LEFT_VALUE: int = -65536
 
 class OutputHandler0(IOutputHandler):
     """ 
@@ -46,8 +42,8 @@ class OutputHandler0(IOutputHandler):
 
     @staticmethod
     def __send_left(comm_manager: CommManager) -> None:
-        comm_manager.send_steer(MAX_LEFT_VALUE)
+        comm_manager.send_steer(-MAX_STEER_VALUE)
 
     @staticmethod
     def __send_right(comm_manager: CommManager) -> None:
-        comm_manager.send_steer(MAX_RIGHT_VALUE)
+        comm_manager.send_steer(MAX_STEER_VALUE)

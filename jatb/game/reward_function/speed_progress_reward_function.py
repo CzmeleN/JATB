@@ -1,48 +1,45 @@
 import math
 
+from jatb.config import MAX_RACE_TIME_MS
 from jatb.game.reward_function import IRewardFunction
 from jatb.trackmania_interface import GameState
 from jatb.trackmania_interface.game_state import SPEED_MAX
 
+LINE_WEIGHT: float = 0.5
+LINE_SIGMA_M: float = 8.0
+SPEED_WEIGHT: float = 2.0
+REFERENCE_SPEED: float = 100.0
+SPEED_EXPONENT: float = 2.0
+FINISH_BONUS_M: float = 2000.0
+TIME_BONUS_PER_S: float = 4000.0
 
 class SpeedProgressRewardFunction(IRewardFunction):
-    def __init__(self,
-                 line_sigma_m: float = 6.0,
-                 speed_weight: float = 2.0,
-                 reference_speed: float = 100.0,
-                 speed_exponent: float = 2.0,
-                 finish_bonus_m: float = 5000.0,
-                 time_bonus_m_per_s: float = 500.0,
-                 time_limit_ms: int = 45_000) -> None:
-        self._line_sigma_m = line_sigma_m
-        self._speed_weight = speed_weight
-        self._reference_speed = reference_speed
-        self._speed_exponent = speed_exponent
-        self._finish_bonus_m = finish_bonus_m
-        self._time_bonus_m_per_s = time_bonus_m_per_s
-        self._time_limit_ms = time_limit_ms
-
     def compute(self, prev_state: GameState, state: GameState) -> float:
         distance = state.get_track_distance_m() - prev_state.get_track_distance_m()
+        line_loss = 0.0
         if distance > 0:
-            reward = distance * self._closeness(state) * self._speed_factor(state)
+            full_reward = distance * self._speed_factor(state)
+            reward = full_reward * self._line_factor(state)
+            line_loss = full_reward - reward
         else:
             reward = distance
+        state.set_line_penalty(prev_state.get_line_penalty() + line_loss)
+
         if state.get_is_finished() and not prev_state.get_is_finished():
-            reward += self._finish_bonus_m + self._time_bonus(state)
+            reward += FINISH_BONUS_M + self._time_bonus(state) + state.get_line_penalty()
         return reward
 
-    def _closeness(self, state: GameState) -> float:
-        ratio = state.get_centerline_lateral_distance_m() / self._line_sigma_m
-        return math.exp(-ratio ** 2)
+    def _line_factor(self, state: GameState) -> float:
+        closeness = math.exp(-(state.get_centerline_lateral_distance_m() / LINE_SIGMA_M) ** 2)
+        return 1.0 - LINE_WEIGHT + LINE_WEIGHT * closeness
 
     def _speed_factor(self, state: GameState) -> float:
-        speed_ratio = (self._forward_speed(state) / self._reference_speed) ** self._speed_exponent
-        return 1.0 + self._speed_weight * speed_ratio
+        speed_ratio = (self._forward_speed(state) / REFERENCE_SPEED) ** SPEED_EXPONENT
+        return 1.0 + SPEED_WEIGHT * speed_ratio
 
     def _time_bonus(self, state: GameState) -> float:
-        seconds_left = max(0.0, (self._time_limit_ms - state.get_race_time_ms()) / 1000)
-        return self._time_bonus_m_per_s * seconds_left
+        seconds_left = max(0.0, (MAX_RACE_TIME_MS - state.get_race_time_ms()) / 1000)
+        return TIME_BONUS_PER_S * seconds_left
 
     @staticmethod
     def _forward_speed(state: GameState) -> float:

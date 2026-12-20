@@ -30,22 +30,28 @@ class Reproducer:
     
     def __call__(self, genomes: list[Genome], all_species: list[Species], offspring_count: dict[int, int], fitnesses: list[float], population_size: int) -> list[Genome]:
         new_genomes: list[Genome] = []
-        
+        best_id = max(range(len(genomes)), key=lambda i: fitnesses[i])
+        best_kept = False
+
         for species in all_species:
             count = offspring_count[species.id]
             if count == 0:
-                continue 
-            
+                continue
+
             ranked_genome_ids = sorted(species.member_ids, key=lambda i: fitnesses[i], reverse=True)
             if len(ranked_genome_ids) > self.config.elitism_min_species_size:
                 new_genomes.append(genomes[ranked_genome_ids[0]].copy())
+                best_kept = best_kept or ranked_genome_ids[0] == best_id
                 count -= 1
-                
+
             parents_ids = ranked_genome_ids[:max(1, math.ceil(len(ranked_genome_ids) * self.config.survival_rate))]
             for _ in range(count):
                 new_genomes.append(self._make_child(genomes, parents_ids, all_species, fitnesses))
-        
-        assert len(new_genomes) == population_size 
+
+        if not best_kept:
+            new_genomes[-1] = genomes[best_id].copy()
+
+        assert len(new_genomes) == population_size
         return new_genomes
     
     def _make_child(self, genomes: list[Genome], parents: list[int], all_species: list[Species], fitnesses: list[float]) -> Genome:

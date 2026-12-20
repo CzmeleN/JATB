@@ -3,6 +3,8 @@ from jatb.trackmania_interface import CommManager, GameState, MapDataProvider, R
 from jatb.utils import vec3_to_tuple, Side, MAX_DISTANCE
 from time import sleep
 
+RESTART_TIMEOUT_S: float = 10.0
+
 class Io:
     def __init__(self, 
                  input_handler: IInputHandler,
@@ -33,11 +35,13 @@ class Io:
         self._comm_manager.send_select_lvl(self.map_name)
 
     def restart(self) -> None:
+        last_frame_id = self._comm_manager.get_latest_frame().frame_id
         self._comm_manager.send_restart()
-        self._comm_manager.wait_for_frame(lambda f: f.race_time <= 0)
+        self._comm_manager.wait_for_frame(lambda f: f.frame_id > last_frame_id and f.race_time <= 0, RESTART_TIMEOUT_S)
 
     def send_output_to_the_game(self, action: int) -> None:
         self._output_handler.send_output_to_the_game(action, self._comm_manager)
+        self._comm_manager.send_step()
 
     def get_input(self, game_state: GameState) -> list[float]:
         return self._input_handler.get_input(game_state)
@@ -52,14 +56,11 @@ class Io:
         return self._race_time
 
     def wait_for_start(self, timeout: float = 60.0) -> None:
-        self._comm_manager.wait_for_frame(lambda f: f.race_time < 0, timeout)
-        frame = self._comm_manager.wait_for_frame(lambda f: f.race_time >= 0, 10)
+        frame = self._comm_manager.wait_for_frame(lambda f: f.race_time >= 0, timeout)
         self._race_time = frame.race_time
         self._last_progress = 0.0
 
-    def __update_inplace_game_state_based_on_input_handler(self, game_state: GameState) -> None:
-        frame: RecvFrame = self._comm_manager.get_latest_frame()
-
+    def __update_inplace_game_state_based_on_input_handler(self, game_state: GameState, frame: RecvFrame) -> None:
         game_state.set_position(vec3_to_tuple(frame.position))
         game_state.set_velocity(vec3_to_tuple(frame.velocity))
         game_state.set_current_local_speed(vec3_to_tuple(frame.current_local_speed))
@@ -122,7 +123,7 @@ class Io:
         self._race_time = frame.race_time
         game_state: GameState = GameState()
         game_state.set_race_time_ms(self._race_time)
-        self.__update_inplace_game_state_based_on_input_handler(game_state)
+        self.__update_inplace_game_state_based_on_input_handler(game_state, frame)
         self.__update_inplace_game_state_based_on_map_data_provider(game_state)
         return game_state
 
