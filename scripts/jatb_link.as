@@ -27,12 +27,19 @@
 // 2 SET_STEER  int32 steer [-65536, 65536]  : 4B
 // 3 RESTART                                 : 0B
 // 4 EXECUTE    console command              : ?B
+// 5 STEP       release the paused game      : 0B
 enum MsgType {
     SetGas   = 1,
     SetSteer = 2,
     Restart  = 3,
-    Execute  = 4
+    Execute  = 4,
+    Step     = 5
 }
+const int DECISION_MS = 50;
+const uint64 STEP_TIMEOUT_MS = 5000;
+bool waitingForStep = false;
+bool restartRequested = false;
+SimulationState@ startState = null;
 
 int frameId = 0;
 int prevTimestamp = -2137000;
@@ -81,7 +88,7 @@ void HandleMessages() {
 
 void Dispatch(int type, uint len) {
     if (((type == MsgType::SetGas || type == MsgType::SetSteer) && len != 4) ||
-        (type == MsgType::Restart && len != 0)) {
+        ((type == MsgType::Restart || type == MsgType::Step) && len != 0)) {
         if (len > 0) {
             client.ReadBytes(len);
         }
@@ -118,13 +125,14 @@ void Dispatch(int type, uint len) {
 
             break;
         }
+        case MsgType::Step: {
+            waitingForStep = false;
+
+            break;
+        }
         case MsgType::Restart: {
-            if (sim.InRace) {
-                sim.SetInputState(InputType::Gas, 0);
-                sim.SetInputState(InputType::Up, 0);
-                sim.SetInputState(InputType::Steer, 0);
-                sim.GiveUp();
-            }
+            waitingForStep = false;
+            restartRequested = true;
 
             break;
         }
@@ -159,6 +167,45 @@ bool WriteVec3(const vec3&in v) {
     return client.Write(v.x) && client.Write(v.y) && client.Write(v.z);
 }
 
+bool IsLockstepOn() {
+    return GetVariableDouble("jatb_lockstep") != 0;
+}
+
+void WaitForStep() {
+    waitingForStep = true;
+    const uint64 start = Time::Now;
+    while (waitingForStep && @client !is null) {
+        HandleMessages();
+        if (Time::Now - start > STEP_TIMEOUT_MS) {
+            log("JATB step timeout, releasing the game", Severity::Warning);
+            waitingForStep = false;
+        }
+    }
+}
+
+void DoRequestedRestart(SimulationManager@ sim) {
+    if (!restartRequested) {
+        return;
+    }
+
+    restartRequested = false;
+    if (!sim.InRace) {
+        log("JATB restart requested outside a race, ignored", Severity::Warning);
+        return;
+    }
+
+    sim.SetInputState(InputType::Gas, 0);
+    sim.SetInputState(InputType::Up, 0);
+    sim.SetInputState(InputType::Steer, 0);
+    raceFinished = false;
+
+    if (@startState !is null) {
+        sim.RewindToState(startState);
+    } else {
+        sim.GiveUp();
+    }
+}
+
 void OnRunStep(SimulationManager@ sim) {
     if (@client is null || !sim.InRace) {
         return;
@@ -169,6 +216,14 @@ void OnRunStep(SimulationManager@ sim) {
     }
 
     HandleMessages();
+    if (restartRequested) {
+        DoRequestedRestart(sim);
+        return;
+    }
+
+    if (sim.RaceTime == -10 && @startState is null) {
+        @startState = sim.SaveState();
+    }
 
     auto@ dyna = sim.Dyna;
     auto@ car = sim.SceneVehicleCar;
@@ -178,7 +233,7 @@ void OnRunStep(SimulationManager@ sim) {
 
     int now = int(sim.RaceTime);
     // simulate timestamps after finishing
-    if (isFinished) {
+    if (isFinished && sim.RaceTime > 0) {
         now = prevTimestamp + 10;
     }
     prevTimestamp = now;
@@ -202,6 +257,9 @@ void OnRunStep(SimulationManager@ sim) {
     }
 
     frameId++;
+    if (IsLockstepOn() && sim.RaceTime >= 0 && sim.RaceTime % DECISION_MS == 0 && !isFinished) {
+        WaitForStep();
+    }
 }
 
 // keep Accept here because it's non-blocking
@@ -221,6 +279,7 @@ void Render() {
     }
 
     HandleMessages();
+    DoRequestedRestart(GetSimulationManager());
 
     for (uint i = 0; i < commQueue.Length; i++) {
         ExecuteCommand(commQueue[i]);
@@ -230,6 +289,7 @@ void Render() {
 
 void Main() {
     RegisterVariable("jatb_port", 0);
+    RegisterVariable("jatb_lockstep", 0);
     PORT = uint16(GetVariableDouble("jatb_port"));
     Init();
 }

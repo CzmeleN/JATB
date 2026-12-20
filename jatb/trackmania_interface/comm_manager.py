@@ -36,6 +36,7 @@ class MsgType(IntEnum):
     SET_STEER = 2 # int32 [-65536, 65536]  : 4B
     RESTART   = 3 #                        : 0B
     EXECUTE   = 4 # console command        : ?B
+    STEP      = 5 # release the paused game: 0B
 
 class MsgHeader(C.LittleEndianStructure):
     _pack_ = 1
@@ -129,6 +130,7 @@ class CommManager:
             try:
                 self.sock = socket.create_connection((self.addr, self.port), timeout=2)
                 self.sock.settimeout(None)
+                self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
 
                 print(f"JATB instance connected to {self.addr}:{self.port}")
 
@@ -196,6 +198,10 @@ class CommManager:
 
     def send_restart(self) -> None:
         self._send(MsgType.RESTART)
+
+    def send_step(self) -> None:
+        """lets the game paused on a decision tick simulate the next step"""
+        self._send(MsgType.STEP)
 
     def start_logging(self, path: str) -> None:
         with self._log_lock:

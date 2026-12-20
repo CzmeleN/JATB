@@ -11,4 +11,5 @@ GAME_SETTINGS: tuple[str, ...] = (
     "set skip_map_load_screens true",
     "set disable_forced_camera true",
     "set autorewind false",
+    "set jatb_lockstep 1",
 )
