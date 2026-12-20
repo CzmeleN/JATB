@@ -13,11 +13,10 @@ from jatb.scheduler import Scheduler
 from jatb.game.reward_function import IRewardFunction, ProgressRewardFunction, CenterlineProgressRewardFunction, SpeedProgressRewardFunction
 from jatb.io.input_handler import IInputHandler, InputHandler0, InputHandler1, InputHandler2
 from jatb.io.output_handler import IOutputHandler, OutputHandler0
-from jatb.config import GAME_SETTINGS, MAP_NAME, MAPS_DIR, CENTERLINE_FILENAME, TAGS_FILENAME
+from jatb.config import GAME_SETTINGS, MAP_NAME, MAPS_DIR, CENTERLINE_FILENAME, TAGS_FILENAME, MAX_RACE_TIME_MS
 
 DEFAULT_PORT = 8450
 NUM_INSTANCES = 6
-MAX_RACE_TIME_MS = 45_000
 
 def args_handler() -> tuple[str, int, int, bool, str]:
     if len(sys.argv) < 3:
