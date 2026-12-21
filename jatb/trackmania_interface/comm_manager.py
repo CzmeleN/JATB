@@ -32,11 +32,12 @@ assert C.sizeof(RecvFrame) == 108
 
 # to jatb_link.as
 class MsgType(IntEnum):
-    SET_GAS   = 1 # int32 [-65536, 65536]  : 4B
-    SET_STEER = 2 # int32 [-65536, 65536]  : 4B
-    RESTART   = 3 #                        : 0B
-    EXECUTE   = 4 # console command        : ?B
-    STEP      = 5 # release the paused game: 0B
+    SET_GAS   = 1 # int32 [-65536, 65536]   : 4B
+    SET_STEER = 2 # int32 [-65536, 65536]   : 4B
+    RESTART   = 3 #                         : 0B
+    EXECUTE   = 4 # console command         : ?B
+    STEP      = 5 # release the paused game : 0B
+    RELEASE   = 6 # stop pausing            : 0B
 
 class MsgHeader(C.LittleEndianStructure):
     _pack_ = 1
@@ -198,6 +199,9 @@ class CommManager:
 
     def send_restart(self) -> None:
         self._send(MsgType.RESTART)
+
+    def send_release(self) -> None:
+        self._send(MsgType.RELEASE)
 
     def send_step(self) -> None:
         """lets the game paused on a decision tick simulate the next step"""

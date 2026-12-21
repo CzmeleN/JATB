@@ -28,17 +28,20 @@
 // 3 RESTART                                 : 0B
 // 4 EXECUTE    console command              : ?B
 // 5 STEP       release the paused game      : 0B
+// 6 RELEASE    stop pausing until restart   : 0B
 enum MsgType {
     SetGas   = 1,
     SetSteer = 2,
     Restart  = 3,
     Execute  = 4,
-    Step     = 5
+    Step     = 5,
+    Release  = 6
 }
 const int DECISION_MS = 50;
 const uint64 STEP_TIMEOUT_MS = 5000;
 bool waitingForStep = false;
 bool restartRequested = false;
+bool released = false;
 SimulationState@ startState = null;
 
 int frameId = 0;
@@ -130,9 +133,16 @@ void Dispatch(int type, uint len) {
 
             break;
         }
+        case MsgType::Release: {
+            released = true;
+            waitingForStep = false;
+
+            break;
+        }
         case MsgType::Restart: {
             waitingForStep = false;
             restartRequested = true;
+            released = false;
 
             break;
         }
@@ -257,7 +267,7 @@ void OnRunStep(SimulationManager@ sim) {
     }
 
     frameId++;
-    if (IsLockstepOn() && sim.RaceTime >= 0 && sim.RaceTime % DECISION_MS == 0 && !isFinished) {
+    if (IsLockstepOn() && !released && sim.RaceTime >= 0 && sim.RaceTime % DECISION_MS == 0 && !isFinished) {
         WaitForStep();
     }
 }

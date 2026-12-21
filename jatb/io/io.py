@@ -39,6 +39,9 @@ class Io:
         self._comm_manager.send_restart()
         self._comm_manager.wait_for_frame(lambda f: f.frame_id > last_frame_id and f.race_time <= 0, RESTART_TIMEOUT_S)
 
+    def release(self) -> None:
+        self._comm_manager.send_release()
+
     def send_output_to_the_game(self, action: int) -> None:
         self._output_handler.send_output_to_the_game(action, self._comm_manager)
         self._comm_manager.send_step()
