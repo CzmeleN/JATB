@@ -121,6 +121,7 @@ class Scheduler(IScheduler):
             total_reward += step.reward
             steps += 1
 
+        game.io.release()
         reached_finish = game.prev_game_state.get_is_finished()
 
         return GameResult(total_reward, steps, reached_finish)
@@ -143,4 +144,5 @@ class Scheduler(IScheduler):
                                           done=step.is_finished))
             state = step.step_observation
 
+        game.io.release()
         return transitions
