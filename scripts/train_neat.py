@@ -12,7 +12,7 @@ from jatb.trainer import NeatTrainer
 from jatb.scheduler import Scheduler
 from jatb.game.reward_function import IRewardFunction, ProgressRewardFunction, CenterlineProgressRewardFunction, SpeedProgressRewardFunction
 from jatb.io.input_handler import IInputHandler, InputHandler0, InputHandler1, InputHandler2
-from jatb.io.output_handler import IOutputHandler, OutputHandler0, OutputHandler1
+from jatb.io.output_handler import IOutputHandler, OutputHandler0, OutputHandler1, OutputHandler2
 from jatb.config import GAME_SETTINGS, MAP_NAME, MAPS_DIR, CENTERLINE_FILENAME, TAGS_FILENAME, MAX_RACE_TIME_MS
 
 DEFAULT_PORT = 8450
@@ -32,7 +32,7 @@ def main() -> None:
 
     reward_function: IRewardFunction = SpeedProgressRewardFunction()
     input_handler: IInputHandler = InputHandler2()
-    output_handler: IOutputHandler = OutputHandler1()
+    output_handler: IOutputHandler = OutputHandler2()
 
     scheduler = Scheduler(reward_function,
                           input_handler,

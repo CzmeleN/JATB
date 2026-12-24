@@ -46,6 +46,13 @@ class Io:
         self._output_handler.send_output_to_the_game(action, self._comm_manager)
         self._comm_manager.send_step()
 
+    def send_continuous_output_to_the_game(self, outputs: list[float]) -> None:
+        self._output_handler.send_continuous_output_to_the_game(outputs, self._comm_manager)
+        self._comm_manager.send_step()
+
+    def is_continuous_output(self) -> bool:
+        return self._output_handler.is_continuous
+
     def get_input(self, game_state: GameState) -> list[float]:
         return self._input_handler.get_input(game_state)
 

@@ -22,3 +22,6 @@ class IScheduler(ABC):
     
     @abstractmethod
     def get_output_size(self) -> int: ...
+
+    def is_continuous_output(self) -> bool:
+        return False

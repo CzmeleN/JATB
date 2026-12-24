@@ -13,7 +13,7 @@ import sys
 from jatb.config import GAME_SETTINGS, MAP_NAME, MAPS_DIR, CENTERLINE_FILENAME, TAGS_FILENAME
 from jatb.game.reward_function import IRewardFunction, ProgressRewardFunction, SpeedProgressRewardFunction
 from jatb.io.input_handler import IInputHandler, InputHandler0, InputHandler1, InputHandler2
-from jatb.io.output_handler import IOutputHandler, OutputHandler0, OutputHandler1
+from jatb.io.output_handler import IOutputHandler, OutputHandler0, OutputHandler1, OutputHandler2
 from jatb.policy import IPolicy, NeatPolicy
 from jatb.scheduler import Scheduler
 from jatb.trainer import NeatTrainer
