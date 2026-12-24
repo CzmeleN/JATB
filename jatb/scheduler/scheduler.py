@@ -85,9 +85,6 @@ class Scheduler(IScheduler):
     def get_output_size(self) -> int:
         return self._output_handler.get_output_size()
 
-    def is_continuous_output(self) -> bool:
-        return self._output_handler.is_continuous
-
     def close_games(self) -> None:
         for game in self._games:
             game.close()
