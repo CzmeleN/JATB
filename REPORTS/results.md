@@ -8,4 +8,5 @@ Medal times:
 | time | input hanlder | output handler | algorithm | file 
 | --- | --- | --- | --- | --- |
 | 0:25.65 | 2 | 0  | NEAT |  a01_i2_o0.json
+| 0:27.95 | 2 | 2  | NEAT |  a01_i2_o2.json
 
