@@ -11,6 +11,7 @@ CENTERLINE_DIST_MAX = 20.0
 CORNER_DIST_MAX = 400.0
 CORNER_DIR_MIN, CORNER_DIR_MAX = -1.0, 1.0
 CHECKPOINT_DIST_MAX = 800.0
+LOOKAHEAD_DISTANCES_M: tuple[float, ...] = (15.0, 30.0, 60.0)
 
 # TODO move both to utils if needed elsewhere
 def clamp_and_normalize_float(min: float, max: float, val: float) -> float:
@@ -80,6 +81,7 @@ class GameState:
         self.__track_distance_m: float = 0.0
         self.__race_time_ms: int = 0
         self.__line_penalty: float = 0.0
+        self.__lookahead_angles: tuple[float, ...] = tuple(0.5 for _ in LOOKAHEAD_DISTANCES_M)
 
     @staticmethod
     def _validate_vector3(value: tuple[float, float, float]) -> None:
@@ -158,6 +160,9 @@ class GameState:
 
     def get_orientation_forward(self) -> tuple[float, float, float]:
         return self.__orientation_forward
+
+    def get_orientation_forward_raw(self) -> tuple[float, float, float]:
+        return self.__orientation_forward_raw
 
     # orientation up
     @staticmethod
@@ -370,3 +375,11 @@ class GameState:
 
     def get_line_penalty(self) -> float:
         return self.__line_penalty
+
+    # lookahead angles
+    def set_lookahead_angles(self, value: tuple[float, ...]) -> None:
+        """rad between the car's forward direction and the centerline points ahead"""
+        self.__lookahead_angles = tuple(clamp_and_normalize_float(-math.pi, math.pi, angle) for angle in value)
+
+    def get_lookahead_angles(self) -> tuple[float, ...]:
+        return self.__lookahead_angles

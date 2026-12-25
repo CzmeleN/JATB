@@ -2,6 +2,8 @@ from . import IInputHandler, IOutputHandler
 from jatb.trackmania_interface import CommManager, GameState, MapDataProvider, RecvFrame
 from jatb.utils import vec3_to_tuple, Side, MAX_DISTANCE
 from time import sleep
+import math
+from jatb.trackmania_interface.game_state import LOOKAHEAD_DISTANCES_M
 
 RESTART_TIMEOUT_S: float = 10.0
 
@@ -106,6 +108,14 @@ class Io:
             self._map_data_provider.distance_to_next_checkpoint(race_time))
         dx, dz = self._map_data_provider.track_direction(x, z)
         game_state.set_orientation_track((dx, 0.0, dz))
+
+        fx, _, fz = game_state.get_orientation_forward_raw()
+        angles: list[float] = []
+        for distance in LOOKAHEAD_DISTANCES_M:
+            px, pz = self._map_data_provider.lookahead_point(x, z, distance)
+            vx, vz = px - x, pz - z
+            angles.append(math.atan2(fx * vz - fz * vx, fx * vx + fz * vz))
+        game_state.set_lookahead_angles(tuple(angles))
 
         next_tag = self._map_data_provider.try_get_next_tag(race_time)
         if next_tag is None:
