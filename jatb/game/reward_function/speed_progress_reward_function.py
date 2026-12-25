@@ -12,6 +12,7 @@ REFERENCE_SPEED: float = 100.0
 SPEED_EXPONENT: float = 2.0
 FINISH_BONUS_M: float = 2000.0
 TIME_BONUS_PER_S: float = 4000.0
+WALL_CONTACT_PENALTY_PER_TICK: float = 0.0
 
 class SpeedProgressRewardFunction(IRewardFunction):
     def compute(self, prev_state: GameState, state: GameState) -> float:
@@ -27,6 +28,8 @@ class SpeedProgressRewardFunction(IRewardFunction):
 
         if state.get_is_finished() and not prev_state.get_is_finished():
             reward += FINISH_BONUS_M + self._time_bonus(state) + state.get_line_penalty()
+
+        reward -= WALL_CONTACT_PENALTY_PER_TICK * state.get_wall_contacts()
         return reward
 
     def _line_factor(self, state: GameState) -> float:

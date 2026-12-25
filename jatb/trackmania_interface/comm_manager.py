@@ -27,8 +27,9 @@ class RecvFrame(C.LittleEndianStructure):
         ("angular_velocity",    Vec3),
         ("gear",                C.c_int32),
         ("turning_rate",        C.c_float),
+        ("wall_contact_ticks",  C.c_int32),
     ]
-assert C.sizeof(RecvFrame) == 108
+assert C.sizeof(RecvFrame) == 112
 
 # to jatb_link.as
 class MsgType(IntEnum):
@@ -64,7 +65,7 @@ CSV_HEADER = [
     "local_x", "local_y", "local_z",
     *[f"rot_{a}{b}" for a in "xyz" for b in "xyz"],
     "angvel_x", "angvel_y", "angvel_z",
-    "gear", "turning_rate",
+    "gear", "turning_rate", "wall_contact_ticks",
 ]
 
 def _frame_to_list(f: RecvFrame) -> list:
@@ -73,7 +74,7 @@ def _frame_to_list(f: RecvFrame) -> list:
         *vec3_to_tuple(f.position), *vec3_to_tuple(f.velocity), *vec3_to_tuple(f.current_local_speed),
         *(c for r in f.rotation for c in vec3_to_tuple(r)),
         *vec3_to_tuple(f.angular_velocity),
-        f.gear, f.turning_rate,
+        f.gear, f.turning_rate, f.wall_contact_ticks,
     ]
 
 def _get_orientations(f: RecvFrame) -> tuple[npt.NDArray[np.float32], npt.NDArray[np.float32]]:
@@ -105,6 +106,8 @@ class CommManager:
         self._log_lock = threading.Lock()
         self._log_file = None
         self._log_writer = None
+        self.last_gas: int = 0
+        self.last_steer: int = 0
 
     def _recv_n(self, n: int) -> bytes:
         buff = bytearray()
@@ -186,9 +189,11 @@ class CommManager:
         return self.wait_for_frame(lambda _: True, timeout)
 
     def send_gas(self, gas: int) -> None:
+        self.last_gas = _clamp(gas)
         self._send(MsgType.SET_GAS, bytes(AnalogPayload(-_clamp(gas)))) # gas is reversed
 
     def send_steer(self, steer: int) -> None:
+        self.last_steer = _clamp(steer)
         self._send(MsgType.SET_STEER, bytes(AnalogPayload(_clamp(steer))))
 
     def send_execute(self, command: str) -> None:
@@ -198,6 +203,8 @@ class CommManager:
         self.send_execute(f'map "{map_path}"')
 
     def send_restart(self) -> None:
+        self.last_gas = 0
+        self.last_steer = 0
         self._send(MsgType.RESTART)
 
     def send_release(self) -> None:

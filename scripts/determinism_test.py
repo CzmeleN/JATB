@@ -14,15 +14,14 @@ import sys
 import time
 from collections import Counter
 
-from jatb.config import GAME_SETTINGS, MAP_NAME, MAPS_DIR, CENTERLINE_FILENAME, TAGS_FILENAME
+from jatb.config import GAME_SETTINGS, MAP_NAME, MAPS_DIR, CENTERLINE_FILENAME, TAGS_FILENAME, MAX_RACE_TIME_MS
 from jatb.game.reward_function import SpeedProgressRewardFunction
-from jatb.io.input_handler import InputHandler1, InputHandler2
-from jatb.io.output_handler import OutputHandler0, OutputHandler1
+from jatb.io.input_handler import InputHandler1, InputHandler2, InputHandler3
+from jatb.io.output_handler import OutputHandler0, OutputHandler1, OutputHandler2
 from jatb.policy import NeatPolicy
 from jatb.scheduler import GameResult, Scheduler
 from jatb.trainer import NeatTrainer
 
-MAX_RACE_TIME_MS = 45_000
 STEP_MS = 50
 
 
@@ -47,8 +46,8 @@ if __name__ == "__main__":
 
     policy = NeatPolicy.from_genome(NeatTrainer.load_best_genome(load_path))
     scheduler = Scheduler(SpeedProgressRewardFunction(),
-                          InputHandler2(),
-                          OutputHandler1(),
+                          InputHandler3(),
+                          OutputHandler2(),
                           MAP_NAME,
                           MAPS_DIR,
                           CENTERLINE_FILENAME,

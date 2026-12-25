@@ -84,6 +84,8 @@ class Io:
         game_state.set_turning_rate(frame.turning_rate)
         game_state.set_checkpoints_passed(frame.checkpoints_passed)
         game_state.set_is_finished(bool(frame.race_finished))
+        game_state.set_wall_contacts(frame.wall_contact_ticks)
+        game_state.set_last_action(self._comm_manager.last_steer, self._comm_manager.last_gas)
 
     def __missed_checkpoint(self, game_state: GameState, checkpoint_race_time: int) -> bool:
         if game_state.get_is_finished():
@@ -110,12 +112,12 @@ class Io:
         game_state.set_orientation_track((dx, 0.0, dz))
 
         fx, _, fz = game_state.get_orientation_forward_raw()
-        angles: list[float] = []
+        angles: dict[float, float] = {}
         for distance in LOOKAHEAD_DISTANCES_M:
             px, pz = self._map_data_provider.lookahead_point(x, z, distance)
             vx, vz = px - x, pz - z
-            angles.append(math.atan2(fx * vz - fz * vx, fx * vx + fz * vz))
-        game_state.set_lookahead_angles(tuple(angles))
+            angles[distance] = math.atan2(fx * vz - fz * vx, fx * vx + fz * vz)
+        game_state.set_lookahead_angles(angles)
 
         next_tag = self._map_data_provider.try_get_next_tag(race_time)
         if next_tag is None:
