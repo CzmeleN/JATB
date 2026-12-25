@@ -5,7 +5,7 @@ from jatb.game.reward_function import IRewardFunction
 from jatb.trackmania_interface import GameState
 from jatb.trackmania_interface.game_state import SPEED_MAX
 
-LINE_WEIGHT: float = 0.5
+LINE_WEIGHT: float = 0.8
 LINE_SIGMA_M: float = 8.0
 SPEED_WEIGHT: float = 2.0
 REFERENCE_SPEED: float = 100.0

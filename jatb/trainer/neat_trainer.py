@@ -114,9 +114,8 @@ class NeatTrainer(ITrainer):
     
     def _remember_best(self, fitnesses: list[float]) -> None:
         best_id = max(range(len(fitnesses)), key=lambda i: fitnesses[i])
-        if fitnesses[best_id] > self.best_fitness:
-            self.best_fitness = fitnesses[best_id]
-            self.opt_best_genome = self.genomes[best_id].copy()
+        self.best_fitness = fitnesses[best_id]
+        self.opt_best_genome = self.genomes[best_id].copy()
     
     def __init__(self,
                  scheduler: IScheduler,
@@ -136,7 +135,7 @@ class NeatTrainer(ITrainer):
         self.reproducer = Reproducer(self.tracker)
     
     def train(self) -> None:
-        for epoch in tqdm(range(self.epochs)):
+        for epoch in tqdm(range(self.epochs), desc="epochs", dynamic_ncols=True):
             results: Sequence[GameResult] = self.scheduler.run_games(self._create_policies())
             fitnesses = [r.total_reward for r in results]
             self._remember_best(fitnesses) 
@@ -145,9 +144,9 @@ class NeatTrainer(ITrainer):
 
             finished = [r for r in results if r.finished]
             best_time = min((r.steps * 50 for r in finished), default=None)
-            tqdm.write(f"epoch {epoch}: best {max(fitnesses):.2f}, mean {sum(fitnesses) / len(fitnesses):.2f}, "
-                       f"species {len(all_species)}, finished {len(finished)}/{len(results)}, "
-                       f"best time {best_time / 1000 if best_time else '-'} s")
+            time_text = f"{best_time / 1000:.2f}s" if best_time else "-"
+            tqdm.write(f"epoch {epoch:4d} | best {max(fitnesses):9.2f} | mean {sum(fitnesses) / len(fitnesses):9.2f} | "
+                       f"species {len(all_species):3d} | finished {len(finished):3d}/{len(results)} | time {time_text:>7}")
             
             self.genomes = self.reproducer(self.genomes, all_species, offspring_count, fitnesses, self.population_size)
             self._save_training()

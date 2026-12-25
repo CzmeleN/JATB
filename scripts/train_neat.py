@@ -44,7 +44,7 @@ def main() -> None:
                           num_instances=NUM_INSTANCES,
                           base_port=port,
                           max_race_time_ms=MAX_RACE_TIME_MS,
-                          start_cmds=(*GAME_SETTINGS, "set speed 6"))
+                          start_cmds=(*GAME_SETTINGS, "set speed 8"))
 
     try:
         trainer = NeatTrainer(scheduler, epochs, save_path, continue_training, load_path)
