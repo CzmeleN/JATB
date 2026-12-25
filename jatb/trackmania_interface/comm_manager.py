@@ -10,6 +10,7 @@ import csv
 from jatb.utils import Vec3, vec3_to_tuple
 from collections.abc import Callable
 from enum import IntEnum
+from .game_state import ANALOG_INPUT_MAX
 
 # from jatb_link.as
 class RecvFrame(C.LittleEndianStructure):
@@ -55,26 +56,37 @@ class AnalogPayload(C.LittleEndianStructure):
     ]
 assert C.sizeof(AnalogPayload) == 4
 
-ANALOG_MAX = 65536
 PAYLOAD_MAX = 0xFFFF
 
 CSV_HEADER = [
-    "frame_id", "race_time", "checkpoints_passed", "race_finished",
+    "frame_id",
+    "race_time",
+    "checkpoints_passed",
+    "race_finished",
     "pos_x", "pos_y", "pos_z",
     "vel_x", "vel_y", "vel_z",
     "local_x", "local_y", "local_z",
     *[f"rot_{a}{b}" for a in "xyz" for b in "xyz"],
     "angvel_x", "angvel_y", "angvel_z",
-    "gear", "turning_rate", "wall_contact_ticks",
+    "gear",
+    "turning_rate",
+    "wall_contact_ticks",
 ]
 
 def _frame_to_list(f: RecvFrame) -> list:
     return [
-        f.frame_id, f.race_time, f.checkpoints_passed, f.race_finished,
-        *vec3_to_tuple(f.position), *vec3_to_tuple(f.velocity), *vec3_to_tuple(f.current_local_speed),
+        f.frame_id,
+        f.race_time,
+        f.checkpoints_passed,
+        f.race_finished,
+        *vec3_to_tuple(f.position),
+        *vec3_to_tuple(f.velocity),
+        *vec3_to_tuple(f.current_local_speed),
         *(c for r in f.rotation for c in vec3_to_tuple(r)),
         *vec3_to_tuple(f.angular_velocity),
-        f.gear, f.turning_rate, f.wall_contact_ticks,
+        f.gear,
+        f.turning_rate,
+        f.wall_contact_ticks,
     ]
 
 def _get_orientations(f: RecvFrame) -> tuple[npt.NDArray[np.float32], npt.NDArray[np.float32]]:
@@ -83,8 +95,8 @@ def _get_orientations(f: RecvFrame) -> tuple[npt.NDArray[np.float32], npt.NDArra
     return forward, up
 
 def _clamp(val: int) -> int:
-    if val < -ANALOG_MAX: return -ANALOG_MAX
-    if val > ANALOG_MAX: return ANALOG_MAX
+    if val < -ANALOG_INPUT_MAX: return -ANALOG_INPUT_MAX
+    if val > ANALOG_INPUT_MAX: return ANALOG_INPUT_MAX
     return val
 
 class CommManager:

@@ -29,7 +29,9 @@ class SpeedProgressRewardFunction(IRewardFunction):
         if state.get_is_finished() and not prev_state.get_is_finished():
             reward += FINISH_BONUS_M + self._time_bonus(state) + state.get_line_penalty()
 
-        reward -= WALL_CONTACT_PENALTY_PER_TICK * state.get_wall_contacts()
+        wall_contacts = state.get_wall_contacts() - prev_state.get_wall_contacts()
+        reward -= WALL_CONTACT_PENALTY_PER_TICK * wall_contacts
+
         return reward
 
     def _line_factor(self, state: GameState) -> float:

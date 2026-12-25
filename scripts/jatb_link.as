@@ -226,6 +226,7 @@ void OnRunStep(SimulationManager@ sim) {
 
     if (sim.RaceTime <= 0) {
         raceFinished = false;
+        wallContactTicks = 0;
     }
 
     HandleMessages();
@@ -275,9 +276,6 @@ void OnRunStep(SimulationManager@ sim) {
     }
 
     frameId++;
-    if (sim.RaceTime % DECISION_MS == 0) {
-        wallContactTicks = 0;
-    }
     if (IsLockstepOn() && !released && sim.RaceTime >= 0 && sim.RaceTime % DECISION_MS == 0 && !isFinished) {
         WaitForStep();
     }
