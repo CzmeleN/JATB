@@ -81,7 +81,7 @@ class GameState:
         self.__track_distance_m: float = 0.0
         self.__race_time_ms: int = 0
         self.__line_penalty: float = 0.0
-        self.__lookahead_angles: tuple[float, ...] = tuple(0.5 for _ in LOOKAHEAD_DISTANCES_M)
+        self.__lookahead_angles: tuple[float, ...] = tuple(0.0 for _ in LOOKAHEAD_DISTANCES_M)
 
     @staticmethod
     def _validate_vector3(value: tuple[float, float, float]) -> None:
@@ -378,8 +378,7 @@ class GameState:
 
     # lookahead angles
     def set_lookahead_angles(self, value: tuple[float, ...]) -> None:
-        """rad between the car's forward direction and the centerline points ahead"""
-        self.__lookahead_angles = tuple(clamp_and_normalize_float(-math.pi, math.pi, angle) for angle in value)
+        self.__lookahead_angles = tuple(max(-1.0, min(1.0, angle / math.pi)) for angle in value)
 
     def get_lookahead_angles(self) -> tuple[float, ...]:
         return self.__lookahead_angles
