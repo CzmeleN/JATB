@@ -13,6 +13,7 @@ class GameResult:
     total_reward: float
     steps: int 
     finished: bool
+    race_time_ms: int = 0
 
 @dataclass
 class Transition:

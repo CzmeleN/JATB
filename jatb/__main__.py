@@ -77,7 +77,7 @@ def main() -> None:
     try:
         result = scheduler.run_games([policy])[0]
         print(f"reward: {result.total_reward:.3f}, steps: {result.steps}, "
-              f"finished: {'yes' if result.finished else 'no'}")
+                f"finished: {'yes' if result.finished else 'no'}, time: {result.race_time_ms / 1000:.2f}s")
     finally:
         scheduler.close_games()
 

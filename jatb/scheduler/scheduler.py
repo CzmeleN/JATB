@@ -124,7 +124,7 @@ class Scheduler(IScheduler):
         game.io.release()
         reached_finish = game.prev_game_state.get_is_finished()
 
-        return GameResult(total_reward, steps, reached_finish)
+        return GameResult(total_reward, steps, reached_finish, game.prev_game_state.get_race_time_ms())
 
     @staticmethod
     def _collect_episode(game: Game, policy: IPolicy) -> list[Transition]:

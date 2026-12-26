@@ -120,6 +120,7 @@ class CommManager:
         self._log_writer = None
         self.last_gas: int = 0
         self.last_steer: int = 0
+        self.finish_race_time: int | None = None
 
     def _recv_n(self, n: int) -> bytes:
         buff = bytearray()
@@ -172,6 +173,11 @@ class CommManager:
                     if self._log_writer is not None:
                         self._log_writer.writerow(_frame_to_list(frame))
                 with self._cond:
+                    if frame.race_time <= 0:
+                        self.finish_race_time = None
+                    elif frame.race_finished and self.finish_race_time is None:
+                        self.finish_race_time = frame.race_time
+
                     self._latest_frame = frame
                     self._cond.notify_all()
         except Exception as e:

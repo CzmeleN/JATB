@@ -144,7 +144,8 @@ class Io:
         frame = self._comm_manager.wait_for_frame(lambda f: f.race_time >= target, timeout=2)
         self._race_time = frame.race_time
         game_state: GameState = GameState()
-        game_state.set_race_time_ms(self._race_time)
+        finish_time = self._comm_manager.finish_race_time
+        game_state.set_race_time_ms(finish_time if frame.race_finished and finish_time is not None else self._race_time)
         self.__update_inplace_game_state_based_on_input_handler(game_state, frame)
         self.__update_inplace_game_state_based_on_map_data_provider(game_state)
         return game_state

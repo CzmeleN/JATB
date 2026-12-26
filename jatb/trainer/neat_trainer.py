@@ -147,7 +147,7 @@ class NeatTrainer(ITrainer):
             all_species, offspring_count = self.speciation(self.genomes, fitnesses, self.population_size)
 
             finished = [r for r in results if r.finished]
-            best_time = min((r.steps * 50 for r in finished), default=None)
+            best_time = min((r.race_time_ms for r in finished), default=None)
             time_text = f"{best_time / 1000:.2f}s" if best_time else "-"
             tqdm.write(f"epoch {epoch:4d} | best {max(fitnesses):9.2f} | mean {sum(fitnesses) / len(fitnesses):9.2f} | "
                        f"species {len(all_species):3d} | finished {len(finished):3d}/{len(results)} | time {time_text:>7}")
