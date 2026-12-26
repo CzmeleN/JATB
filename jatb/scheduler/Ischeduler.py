@@ -22,3 +22,6 @@ class IScheduler(ABC):
     
     @abstractmethod
     def get_output_size(self) -> int: ...
+
+    @abstractmethod
+    def get_neutral_inputs(self) -> list[bool]: ...

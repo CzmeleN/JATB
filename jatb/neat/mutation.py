@@ -73,13 +73,13 @@ class Mutator:
             if node_id in genome.node_gene_by_node_id:
                 continue # this genome already split this connection 
             
-            connection.enabled = False
+            # connection.enabled = False
             genome.add_node(NodeGene(node_id, NodeType.HIDDEN))
             
             genome.add_connection(ConnectionGene(
                 in_node=connection.in_node,
                 out_node=node_id,
-                weight=1.0,
+                weight=0.0,
                 enabled=True,
                 innovation=self.tracker.get_or_create_innovation(connection.in_node, node_id)
             ))

@@ -146,3 +146,6 @@ class Scheduler(IScheduler):
 
         game.io.release()
         return transitions
+
+    def get_neutral_inputs(self) -> list[bool]:
+        return self._input_handler.get_neutral_inputs()

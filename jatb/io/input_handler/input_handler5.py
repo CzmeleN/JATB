@@ -23,3 +23,6 @@ class InputHandler5(InputHandler4):
 
     def get_input_size(self) -> int:
         return super().get_input_size() + PROGRESS_WINDOWS
+
+    def get_neutral_inputs(self) -> list[bool]:
+        return [False] * super().get_input_size() + [True] * PROGRESS_WINDOWS
