@@ -15,6 +15,7 @@ def main() -> None:
     comm = CommManager(PORT, "127.0.0.1", print_cd=0)
     comm.connect()
     comm.start_receiving()
+    comm.send_release()
 
     print("waiting for the start")
 
