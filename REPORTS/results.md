@@ -34,3 +34,16 @@ Medal times:
 | 0:18.75 | 2 | 2  | NEAT |  a03_i2_o2.json
 | 0:18.75 | 5 | 2  | NEAT |  a03_i5_o2.json
 
+
+## A04
+
+Medal times:
+* Bronze 0:09.62
+* Silver 00:07.15
+* Gold 00:06.36
+* Author 00:05.95
+
+| time | input hanlder | output handler | algorithm | file
+| --- | --- | --- | --- | --- |
+| 0:05.95 | 5 | 2  | NEAT |  a04_i5_o2.json
+
