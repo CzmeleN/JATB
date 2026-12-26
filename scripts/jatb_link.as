@@ -12,8 +12,9 @@
 //     float32  AngularSpeed[3]
 //     int32    Gear
 //     float32  TurningRate
+//     int32    WallContactTicks
 // }
-// sum = 4 + 4 + 4 + 4 + 12 + 12 + 12 + 36 + 12 + 4 + 4 = 108 bytes
+// sum = 4 + 4 + 4 + 4 + 12 + 12 + 12 + 36 + 12 + 4 + 4 + 4 = 112 bytes
 // port is set via /configstring="set jatb_port <port>"
 
 // Frame received from client:
@@ -50,6 +51,7 @@ int pendingType = -1; // waiting for header
 uint pendingLen = 0;
 array<string> commQueue;
 bool raceFinished = false;
+int wallContactTicks = 0;
 
 Net::Socket@ server = null;
 Net::Socket@ client = null;
@@ -208,6 +210,7 @@ void DoRequestedRestart(SimulationManager@ sim) {
     sim.SetInputState(InputType::Up, 0);
     sim.SetInputState(InputType::Steer, 0);
     raceFinished = false;
+    wallContactTicks = 0;
 
     if (@startState !is null) {
         sim.RewindToState(startState);
@@ -223,6 +226,7 @@ void OnRunStep(SimulationManager@ sim) {
 
     if (sim.RaceTime <= 0) {
         raceFinished = false;
+        wallContactTicks = 0;
     }
 
     HandleMessages();
@@ -248,6 +252,10 @@ void OnRunStep(SimulationManager@ sim) {
     }
     prevTimestamp = now;
 
+    if (car.HasAnyLateralContact) {
+        wallContactTicks++;
+    }
+
     bool ok = client.Write(frameId);
     ok = ok && client.Write(now);
     ok = ok && client.Write(sim.PlayerInfo.CurCheckpointCount);
@@ -259,6 +267,7 @@ void OnRunStep(SimulationManager@ sim) {
     ok = ok && WriteVec3(state.AngularSpeed);
     ok = ok && client.Write(int(car.CarEngine.Gear));
     ok = ok && client.Write(car.TurningRate);
+    ok = ok && client.Write(wallContactTicks);
 
     if (!ok) {
         log("JATB client disconnected");

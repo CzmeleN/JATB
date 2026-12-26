@@ -11,6 +11,10 @@ CENTERLINE_DIST_MAX = 20.0
 CORNER_DIST_MAX = 400.0
 CORNER_DIR_MIN, CORNER_DIR_MAX = -1.0, 1.0
 CHECKPOINT_DIST_MAX = 800.0
+LOOKAHEAD_DISTANCES_I3_M: tuple[float, ...] = (15.0, 30.0, 60.0)
+LOOKAHEAD_DISTANCES_I4_M: tuple[float, ...] = (90.0, 120.0)
+LOOKAHEAD_DISTANCES_M: tuple[float, ...] = LOOKAHEAD_DISTANCES_I3_M + LOOKAHEAD_DISTANCES_I4_M
+ANALOG_INPUT_MAX = 65536
 
 # TODO move both to utils if needed elsewhere
 def clamp_and_normalize_float(min: float, max: float, val: float) -> float:
@@ -80,6 +84,10 @@ class GameState:
         self.__track_distance_m: float = 0.0
         self.__race_time_ms: int = 0
         self.__line_penalty: float = 0.0
+        self.__lookahead_angles: dict[float, float] = {distance: 0.0 for distance in LOOKAHEAD_DISTANCES_M}
+        self.__last_steer: float = 0.0
+        self.__last_gas: float = 0.0
+        self.__wall_contacts: int = 0
 
     @staticmethod
     def _validate_vector3(value: tuple[float, float, float]) -> None:
@@ -158,6 +166,9 @@ class GameState:
 
     def get_orientation_forward(self) -> tuple[float, float, float]:
         return self.__orientation_forward
+
+    def get_orientation_forward_raw(self) -> tuple[float, float, float]:
+        return self.__orientation_forward_raw
 
     # orientation up
     @staticmethod
@@ -370,3 +381,28 @@ class GameState:
 
     def get_line_penalty(self) -> float:
         return self.__line_penalty
+
+    # lookahead angles
+    def set_lookahead_angles(self, value: dict[float, float]) -> None:
+        self.__lookahead_angles = {distance: max(-1.0, min(1.0, angle / math.pi)) for distance, angle in value.items()}
+
+    def get_lookahead_angles(self, distances: tuple[float, ...]) -> tuple[float, ...]:
+        return tuple(self.__lookahead_angles[distance] for distance in distances)
+
+    # last action
+    def set_last_action(self, steer: int, gas: int) -> None:
+        self.__last_steer = max(-1.0, min(1.0, steer / ANALOG_INPUT_MAX))
+        self.__last_gas = max(-1.0, min(1.0, gas / ANALOG_INPUT_MAX))
+
+    def get_last_steer(self) -> float:
+        return self.__last_steer
+
+    def get_last_gas(self) -> float:
+        return self.__last_gas
+
+    # wall contacts
+    def set_wall_contacts(self, value: int) -> None:
+        self.__wall_contacts = value
+
+    def get_wall_contacts(self) -> int:
+        return self.__wall_contacts

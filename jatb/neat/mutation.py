@@ -13,11 +13,11 @@ class MutationConfig:
     """
     weight_mutate_prob: float = 0.8
     weight_perturb_prob: float = 0.95
-    weight_perturb_power: float = 0.2
+    weight_perturb_power: float = 0.1
     weight_connection_rate: float = 0.2
     weight_init_range: float = 1.0
     weight_clamp: float = 8.0
-    add_connection_prob: float = 0.05
+    add_connection_prob: float = 0.1
     add_node_prob: float = 0.03
     add_connection_attempts: int = 20
     

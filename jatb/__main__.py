@@ -10,9 +10,9 @@
 
 import sys
 
-from jatb.config import GAME_SETTINGS, MAP_NAME, MAPS_DIR, CENTERLINE_FILENAME, TAGS_FILENAME
+from jatb.config import GAME_SETTINGS, MAP_NAME, MAPS_DIR, CENTERLINE_FILENAME, TAGS_FILENAME, MAX_RACE_TIME_MS
 from jatb.game.reward_function import IRewardFunction, ProgressRewardFunction, SpeedProgressRewardFunction
-from jatb.io.input_handler import IInputHandler, InputHandler0, InputHandler1, InputHandler2
+from jatb.io.input_handler import IInputHandler, InputHandler0, InputHandler1, InputHandler2, InputHandler3, InputHandler4, InputHandler5
 from jatb.io.output_handler import IOutputHandler, OutputHandler0, OutputHandler1, OutputHandler2
 from jatb.policy import IPolicy, NeatPolicy
 from jatb.scheduler import Scheduler
@@ -20,7 +20,6 @@ from jatb.trainer import NeatTrainer
 
 DEFAULT_PORT = 8450
 DEFAULT_SPEED = 1.0
-MAX_RACE_TIME_MS = 40_000
 ALGORITHMS = ("neat", "dqn")
 
 def args_handler() -> tuple[str, str, int, float]:
@@ -58,8 +57,8 @@ def main() -> None:
     algorithm, load_path, port, speed = args_handler()
 
     reward_function: IRewardFunction = SpeedProgressRewardFunction()
-    input_handler: IInputHandler = InputHandler2()
-    output_handler: IOutputHandler = OutputHandler0()
+    input_handler: IInputHandler = InputHandler5()
+    output_handler: IOutputHandler = OutputHandler2()
     policy = (load_neat_policy(load_path, input_handler, output_handler) if algorithm == "neat"
               else load_dqn_policy(load_path, input_handler, output_handler))
 
