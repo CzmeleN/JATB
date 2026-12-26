@@ -19,3 +19,22 @@ Medal times:
 * eksperyment kara za udeżenie w ściane sie nie udał 
 * TODO przetestować jeszcze raz a01_i3_o2.json
 
+---
+
+## A02
+
+---
+
+## A03
+
+Medal times:
+* Bronze 0:28.61
+* Silver 0:22.29
+* Gold 0:19.84
+* Author 0:18.75
+
+| time | input hanlder | output handler | algorithm | file 
+| --- | --- | --- | --- | --- |
+|  | 2 | 2  | NEAT |  a03_i2_o2.json
+|  | 5 | 2  | NEAT |  a03_i5_o2.json
+
