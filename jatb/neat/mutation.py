@@ -13,11 +13,11 @@ class MutationConfig:
     """
     weight_mutate_prob: float = 0.8
     weight_perturb_prob: float = 0.95
-    weight_perturb_power: float = 0.2
+    weight_perturb_power: float = 0.1
     weight_connection_rate: float = 0.2
     weight_init_range: float = 1.0
     weight_clamp: float = 8.0
-    add_connection_prob: float = 0.05
+    add_connection_prob: float = 0.1
     add_node_prob: float = 0.03
     add_connection_attempts: int = 20
     
@@ -73,13 +73,13 @@ class Mutator:
             if node_id in genome.node_gene_by_node_id:
                 continue # this genome already split this connection 
             
-            connection.enabled = False
+            # connection.enabled = False
             genome.add_node(NodeGene(node_id, NodeType.HIDDEN))
             
             genome.add_connection(ConnectionGene(
                 in_node=connection.in_node,
                 out_node=node_id,
-                weight=1.0,
+                weight=0.0,
                 enabled=True,
                 innovation=self.tracker.get_or_create_innovation(connection.in_node, node_id)
             ))

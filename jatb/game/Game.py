@@ -18,7 +18,7 @@ class StepResult:
     step_observation: list[float]
     reward: float
     is_finished: bool
-    action: int
+    action: int  # -1 with a continuous output handler
 
 class Game:
     def __init__(self,
@@ -76,8 +76,12 @@ class Game:
         return self.current_race_time_ms - self._best_progress_time_ms > self.progress_window_ms
 
     def make_step(self, policy: "IPolicy", state: list[float]) -> StepResult:
-        action = policy.select_action(state)
-        self.io.send_output_to_the_game(action)
+        if self.io.is_continuous_output():
+            action = -1
+            self.io.send_continuous_output_to_the_game(policy.predict(state))
+        else:
+            action = policy.select_action(state)
+            self.io.send_output_to_the_game(action)
 
         new_state: GameState = self.io.get_game_state(SIMULATION_ONE_STEP_TIME_MS)
         self.current_race_time_ms = self.io.get_race_time()

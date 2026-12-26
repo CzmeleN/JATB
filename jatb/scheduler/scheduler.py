@@ -65,7 +65,7 @@ class Scheduler(IScheduler):
         self._launch()
 
         return list(tqdm(self._executor.map(self._run_on_free_instance, policies),
-                         total=len(policies), desc="games", leave=False))
+                         total=len(policies), desc="games", leave=False, dynamic_ncols=True))
 
     def collect_steps(self, make_policy: Callable[[], IPolicy], num_steps: int) -> list[Transition]:
         self._launch()
@@ -146,3 +146,6 @@ class Scheduler(IScheduler):
 
         game.io.release()
         return transitions
+
+    def get_neutral_inputs(self) -> list[bool]:
+        return self._input_handler.get_neutral_inputs()

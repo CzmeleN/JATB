@@ -125,3 +125,10 @@ class MapDataProvider():
 
         # distance from the last tag as expected by GameState
         return TagInfo(second.race_time, second.tag, second.side, second.distance)
+
+    def lookahead_point(self, x: float, z: float, distance_m: float) -> tuple[float, float]:
+        """centerline point distance_m [m] ahead of the nearest point"""
+        _, i = self.tree.query((x, z))
+        j = int(np.searchsorted(self.covered, self.covered[int(i)] + distance_m))
+        px, pz = self.points[min(j, len(self.points) - 1)]
+        return float(px), float(pz)

@@ -13,13 +13,13 @@ class Species:
     
 @dataclass(frozen=True)
 class SpeciationConfig: 
-    excess_coefficient: float = 1.0
-    disjoint_coefficient: float = 1.0 
+    excess_coefficient: float = 2.0
+    disjoint_coefficient: float = 2.0
     weight_coeffictine: float = 0.4
-    default_compatibility_threshold: float = 0.3
+    default_compatibility_threshold: float = 0.2
     small_genemo_size: int = 20 
     target_species_count: int = 6
-    threshold_step: float = 0.01
+    threshold_step: float = 0.02
     min_threshold: float = 0.05
     max_stagnation: int = 10
 
