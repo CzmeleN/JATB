@@ -2,10 +2,10 @@
 from pathlib import Path
 
 MAPS_DIR: Path = Path(__file__).resolve().parent / "maps"
-MAP_NAME: str = "White/A04-Acrobatic.Challenge.Gbx"
+MAP_NAME: str = "White/A06-Obstacle.Challenge.Gbx"
 CENTERLINE_FILENAME: str = "centerline.csv"
 TAGS_FILENAME: str = "tags.csv"
-MAX_RACE_TIME_MS: int = 15_000
+MAX_RACE_TIME_MS: int = 50_000
 
 GAME_SETTINGS: tuple[str, ...] = (
     "set unfocused_fps_limit false",
